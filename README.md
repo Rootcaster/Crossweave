@@ -56,10 +56,14 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 1. **First start.** Check the two folders Crossweave found (Penumbra mods and the game), then click **Read the bodies**.
 2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**. The recommended choices are already made.
 3. **Choose the new body** and tick one or more chest sizes.
-4. **Convert.** The original is on the left, the result on the right. Doubtful spots are pointed out.
+4. **Convert.** The original is on the left, the result on the right.
 5. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest size must match the one of the outfit.
 
-If something looks wrong, click **Something is wrong**, click the spot, and pick the sentence that describes it. The advanced mode has fifteen tools, and you can undo everything.
+## Adjust the outfit
+
+**Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
+
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every chest size you chose.
 
 ## How it works
 
@@ -77,7 +81,7 @@ The original mod is never changed, and an existing pack is never overwritten. Ev
 - Hats and earrings are not converted.
 - Outfits with many layers may need corrections, especially on a large chest.
 - Hands converted to Tre+ always have the short nails.
-- The check uses a resting pose. Problems that appear during movement can only be seen in game.
+- The preview shows a resting pose. Problems that appear during movement can only be seen in game.
 
 ## Respect the authors
 

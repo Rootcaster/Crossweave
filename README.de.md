@@ -56,10 +56,14 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 1. **Erster Start.** Prüfe die beiden gefundenen Ordner (Penumbra-Mods und das Spiel) und lass dann die Körper einlesen.
 2. **Öffne einen Mod.** Wähle ihn in der Bibliothek oder ziehe eine `.pmp`- oder `.zip`-Datei ins Fenster. Die empfohlene Auswahl ist schon getroffen.
 3. **Wähle den neuen Körper** und eine oder mehrere Brustgrößen.
-4. **Umwandeln.** Links ist das Original, rechts das Ergebnis. Zweifelhafte Stellen werden angezeigt.
+4. **Umwandeln.** Links ist das Original, rechts das Ergebnis.
 5. **Exportiere das Paket** und importiere es in Penumbra. Der neue Körper muss dort ebenfalls aktiv sein, mit derselben Brustgröße wie das Outfit.
 
-Wenn etwas nicht stimmt, klicke die Stelle an und wähle den passenden Satz. Der erweiterte Modus bietet fünfzehn Werkzeuge, und alles lässt sich rückgängig machen.
+## Das Outfit anpassen
+
+**Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
+
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 26 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen.
 
 ## So funktioniert es
 
@@ -77,7 +81,7 @@ Der ursprüngliche Mod wird nie verändert und ein vorhandenes Paket nie übersc
 - Hüte und Ohrringe werden nicht umgewandelt.
 - Outfits mit vielen Lagen brauchen eventuell Korrekturen, besonders bei großer Brust.
 - Hände für Tre+ haben immer die kurzen Nägel.
-- Geprüft wird in einer Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
+- Die Vorschau zeigt eine Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
 
 ## Respekt für die Autoren
 

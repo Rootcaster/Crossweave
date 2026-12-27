@@ -56,10 +56,14 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Crossweave (les mods de Penumbra et le jeu), puis clique sur **Lire les corps**.
 2. **Ouvre un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod**, ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**. Les choix conseillés sont déjà faits.
 3. **Choisis le nouveau corps** et coche une ou plusieurs tailles de poitrine.
-4. **Convertis.** L’original est à gauche, le résultat à droite. Les endroits douteux sont signalés.
+4. **Convertis.** L’original est à gauche, le résultat à droite.
 5. **Exporte le pack** et importe-le dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même taille de poitrine que la tenue.
 
-Si quelque chose ne va pas, signale-le dans le logiciel, clique sur l’endroit et choisis la phrase qui le décrit. Le mode avancé propose quinze outils, et tout peut être annulé.
+## Retoucher la tenue
+
+**Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
+
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les tailles de poitrine choisies.
 
 ## Comment ça marche
 
@@ -77,7 +81,7 @@ Le mod d’origine n’est jamais modifié et un pack existant n’est jamais re
 - Les chapeaux et les boucles d’oreilles ne sont pas convertis.
 - Les tenues à plusieurs couches peuvent demander des corrections, surtout sur une forte poitrine.
 - Les mains converties vers Tre+ ont toujours les ongles courts.
-- Le contrôle se fait dans une pose au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
+- L’aperçu montre une pose au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
 
 ## Respecte les auteurs
 

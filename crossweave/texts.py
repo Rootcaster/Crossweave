@@ -172,7 +172,7 @@ TEXTS = {
     'The fabric follows the body too closely, or not enough. The part is recalculated.': ('Le tissu suit trop le corps, ou pas assez. La pièce est recalculée.', 'Der Stoff folgt dem Körper zu stark oder zu wenig. Das Teil wird neu berechnet.'),
     'Push or pull': ('Pousser ou tirer', 'Drücken oder ziehen'),
     'Just one small spot is wrong. Fix it with the mouse.': ('Un seul petit endroit ne va pas. On le corrige à la souris.', 'Nur eine kleine Stelle stimmt nicht. Du korrigierst sie mit der Maus.'),
-    'Smooth Brush': ('Pinceau lisse', 'Smooth Brush (glätten)'),
+    'Smooth Brush': ('Pinceau lisse', 'Glättungspinsel'),
     'A bump or a fold in one place. Rub it with the mouse until it is flat.': ('Une bosse ou un pli à un endroit. Frotte-le à la souris jusqu’à ce qu’il soit lisse.', 'Eine Beule oder Falte an einer Stelle. Reibe mit der Maus darüber, bis sie glatt ist.'),
     'Rub the fabric in “Your outfit” with the left button held down. Rub again to smooth more. To turn the view, start next to the outfit.': ('Frotte le tissu dans « Ta tenue » en gardant le bouton gauche appuyé. Repasse pour lisser davantage. Pour tourner la vue, commence à côté de la tenue.', 'Reibe mit gedrückter linker Maustaste über den Stoff in „Dein Outfit“. Noch einmal reiben glättet stärker. Um die Ansicht zu drehen, beginne neben dem Outfit.'),
     'Keep original shape': ('Garder la forme d’origine', 'Originalform behalten'),
