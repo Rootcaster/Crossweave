@@ -1,5 +1,5 @@
 """Project: conversion, history, saving and export."""
-import functools, hashlib, json, os, re, sys, time, zlib
+import copy, functools, hashlib, json, os, re, sys, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -130,6 +130,9 @@ class Project:
             for k in [k for k in c if k[1] > self.pos]: del c[k]
     def add_edit(self, *ops):
         self._forget(); self.edits = self.edits[:self.pos] + [dict(o) for o in ops]; self.pos = len(self.edits)
+    def frozen(self):
+        """The outfit with its edits as they are now, for a computation that goes on while the user makes other ones."""
+        r = copy.copy(self); r.edits = list(self.edits); return r
     def undo(self):
         if self.pos: self.pos -= 1; return True
     def redo(self):
