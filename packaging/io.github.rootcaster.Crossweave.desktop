@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Crossweave
+Comment=Turn FFXIV outfits made for TBSE into outfits for female bodies
+Comment[fr]=Transforme les tenues TBSE de FFXIV en tenues pour corps féminins
+Comment[de]=Wandelt FFXIV-Outfits für TBSE in Outfits für weibliche Körper um
+Exec=crossweave %f
+Icon=io.github.rootcaster.Crossweave
+Categories=Graphics;3DGraphics;
+Terminal=false

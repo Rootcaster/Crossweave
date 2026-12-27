@@ -1,0 +1,33 @@
+# Wraps the dist/crossweave folder built by PyInstaller
+app-id: io.github.rootcaster.Crossweave
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: crossweave
+# the old flatpak-builder of Ubuntu 22.04 cannot find this tool in the 25.08 SDK
+appstream-compose: false
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # read the game and the mods wherever they are, write the new pack. No internet access.
+  - --filesystem=host
+build-options:
+  no-debuginfo: true
+  strip: false
+modules:
+  - name: crossweave
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib /app/bin && cp -r crossweave /app/lib/crossweave && ln -s /app/lib/crossweave/crossweave /app/bin/crossweave
+      - install -Dm644 -t /app/share/applications io.github.rootcaster.Crossweave.desktop
+      - install -Dm644 -t /app/share/metainfo io.github.rootcaster.Crossweave.metainfo.xml
+      - install -Dm644 crossweave.png /app/share/icons/hicolor/256x256/apps/io.github.rootcaster.Crossweave.png
+      - install -Dm644 crossweave.svg /app/share/icons/hicolor/scalable/apps/io.github.rootcaster.Crossweave.svg
+    sources:
+      - {type: dir, path: ../dist/crossweave, dest: crossweave}
+      - {type: file, path: io.github.rootcaster.Crossweave.desktop}
+      - {type: file, path: io.github.rootcaster.Crossweave.metainfo.xml}
+      - {type: file, path: crossweave.png}
+      - {type: file, path: ../crossweave/crossweave.svg}

@@ -1,0 +1,94 @@
+<p align="center"><img src="crossweave/crossweave.svg" width="96" alt=""></p>
+
+# Crossweave
+
+**English** · [Français](README.fr.md) · [Deutsch](README.de.md)
+
+Crossweave turns Final Fantasy XIV outfits **made for men (TBSE) into outfits for women**: Tre+, Bibo+, YAB+, Rue+ or LavaBod+. It reads a Penumbra pack (`.pmp`), fits the clothes to the body you choose, and creates a new pack. You do not need Blender or any 3D knowledge.
+
+> [!WARNING]
+> **This is an alpha, with many bugs.** Look at the result in motion before using it.
+>
+> If an outfit does not convert, or converts badly, [send me the link to the mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml). Please send the link to the mod page, not the mod file.
+
+![The list of bodies](images/bodies-en.png)
+
+## What you need
+
+- Final Fantasy XIV and [Penumbra](https://github.com/xivdev/Penumbra).
+- **TBSE** and **at least one** of the female bodies: Tre+, Bibo+, YAB+, Rue+ or LavaBod+. Install them in Penumbra, or add their file in Crossweave.
+
+Crossweave contains no body, no mod and no game file. The **Bodies** page shows what is ready and opens the page of each author. Other bodies will come little by little.
+
+## Install
+
+Download the latest version from the [releases page](https://github.com/Rootcaster/Crossweave/releases):
+
+| System | File |
+|---|---|
+| Windows | `Crossweave.exe` |
+| Linux | `Crossweave-x86_64.AppImage` or `Crossweave.flatpak` |
+
+The Windows program is not signed, so SmartScreen may warn you.
+
+<details>
+<summary>Run from source, or from the command line</summary>
+
+Python 3.12 or newer:
+
+```bash
+pip install -r requirements.txt
+python -m crossweave
+```
+
+Without a window:
+
+```bash
+python -m crossweave --prepare --mods "path/to/penumbra mods" --game "path/to/FINAL FANTASY XIV"
+python -m crossweave --list-bodies
+python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,Large" --output "outfit Rue.pmp"
+```
+
+</details>
+
+## Convert an outfit
+
+1. **First start.** Check the two folders Crossweave found (Penumbra mods and the game), then click **Read the bodies**.
+2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**. The recommended choices are already made.
+3. **Choose the new body** and tick one or more chest sizes.
+4. **Convert.** The original is on the left, the result on the right. Doubtful spots are pointed out.
+5. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest size must match the one of the outfit.
+
+If something looks wrong, click **Something is wrong**, click the spot, and pick the sentence that describes it. The advanced mode has fifteen tools, and you can undo everything.
+
+## How it works
+
+1. TBSE is placed on the new body bone by bone, then its skin is fitted to the new one.
+2. A flat chest does not know where to go on a breast. So the new body is first given a flat chest, on its own mesh; TBSE is matched with it; then every point goes back to its real place on the breast.
+3. The relief of the male muscles moulded in tight fabric is smoothed out.
+4. Layers are put back in order, from the skin outwards.
+5. The new pack uses the skin of the new body. The same model is used for every female race except Lalafell.
+
+The original mod is never changed, and an existing pack is never overwritten. Everything runs on your computer and nothing is sent over the internet; the links only open your browser.
+
+## Limits
+
+- Bodies close to TBSE, such as TBSE-X, can work, less precisely. Models made only for Highlander are not read.
+- Hats and earrings are not converted.
+- Outfits with many layers may need corrections, especially on a large chest.
+- Hands converted to Tre+ always have the short nails.
+- The check uses a resting pose. Problems that appear during movement can only be seen in game.
+
+## Respect the authors
+
+A converted outfit is still the work of its author. Keep it for yourself unless the author allows sharing. The same goes for the bodies: download them from their authors’ pages.
+
+## Transparency
+
+Crossweave is made by vibe coding, with Claude and Codex.
+
+## Licence
+
+[MIT](LICENSE), © 2026 RootCaster. The packages include Python, NumPy, PyOpenGL, Pillow and Qt for Python (LGPL), each under its own licence.
+
+Fan project, not affiliated with Square Enix, Penumbra or the authors of the bodies. FINAL FANTASY XIV © SQUARE ENIX.
