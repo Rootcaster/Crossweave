@@ -44,13 +44,19 @@ def _extra(a, b):
     return lost / max(sum(g.sum() for g in a.values()), 1)
 
 
+def _packs(z): return [n for n in z.namelist() if norm(n).endswith('.pmp') and not norm(n).split('/')[-1].startswith('._')]       # macOS adds “._” files that are not packs
+def packs_inside(f):
+    """Packs in a .zip, without unpacking anything. [None]: the .zip is itself a pack."""
+    with ZipFile(f) as z: return [None] if 'meta.json' in {norm(n) for n in z.namelist()} else _packs(z)
+
+
 class Pack:
     def __init__(self, pack_path, member=None, title=None):
         """member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
         z = ZipFile(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
-            pm = [n for n in z.namelist() if n.lower().endswith('.pmp')]
+            pm = _packs(z)
             if not pm and any(n.lower().endswith(('.ttmp2', '.ttmp', '.mpl')) for n in z.namelist()): raise ValueError(txt('This mod is in the old TexTools format (.ttmp2). Import it into Penumbra, export it from there as a .pmp, then open that file.'))
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))

@@ -1,8 +1,9 @@
 """Crossweave window: a simple path by default, full tools in advanced mode."""
-import json, re, sys, threading, time, traceback
+import json, re, sys, threading, time, traceback, zlib
+from functools import lru_cache
 from html import escape
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import numpy as np
 from PySide6.QtCore import QBuffer, QEvent, QFile, QLibraryInfo, QLocale, QObject, QSize, QStandardPaths, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPalette, QColor, QPixmap, QSurfaceFormat, QKeySequence, QShortcut
@@ -12,13 +13,22 @@ from .phrases import phrase
 from .texts import TEXTS
 from .bodies import JEWELS, PLACES, menu_order
 from .language import LANGUAGES, txt
-from .pack import NAMES, Pack
+from .pack import NAMES, Pack, packs_inside
 from .viewer import Viewer
 from .eta import Estimate, duration
 COLOURS = [(.78, .40, .39), (.36, .56, .77), (.85, .70, .34), (.47, .68, .49), (.63, .49, .74), (.85, .57, .34), (.42, .68, .70), (.72, .55, .45)]; SKIN = (.89, .76, .68)
 STYLE = Path(__file__).with_name('crossweave.qss').read_text(encoding='utf-8')
 
 class Cancelled(Exception): pass
+
+
+DAMAGED = BadZipFile, zlib.error, EOFError, NotImplementedError, json.JSONDecodeError, UnicodeDecodeError
+def reason(e):
+    """What to tell the user about an error, in the language of the interface."""
+    if isinstance(e, DAMAGED): return txt('This file cannot be read: it is damaged, incomplete or not a mod. Download it again, then try once more.')
+    if isinstance(e, FileNotFoundError) and e.filename: return txt('This file no longer exists: {file_path}', file_path=e.filename)
+    if isinstance(e, PermissionError) and e.filename: return txt('Access to this file or folder is denied: {file_path}', file_path=e.filename)
+    return str(e) if isinstance(e, (ValueError, OSError)) else txt('An unexpected problem occurred.')
 
 
 class Job(QThread):
@@ -31,11 +41,14 @@ class Job(QThread):
     def run(self):
         try: r = self.f(self)
         except Cancelled: self.stopped.emit()
-        except (ValueError, OSError) as e: self.failed.emit(str(e), traceback.format_exc())
-        except Exception as e: self.failed.emit(txt('An unexpected problem occurred.'), traceback.format_exc())
+        except Exception as e: self.failed.emit(reason(e), traceback.format_exc())
         else: self.completed.emit(r)
 
 
+@lru_cache(maxsize=256)
+def listed_packs(f, modified, size):
+    """Packs of a .zip, read again only if the file changed."""
+    return packs_inside(f)
 def read_pack(f, member=None):
     p = Pack(f, member); [p.garments(k) for k in p.options]; return p       # compared here, in the background
 def make_button(t, f=None, primary=False, help_text=''):
@@ -74,6 +87,8 @@ class MainWindow(QMainWindow):
         c = QComboBox(); [c.addItem(n, k) for k, n in LANGUAGES.items()]; c.setCurrentIndex(c.findData(language.code())); c.setAccessibleName('Language'); c.activated.connect(lambda _: self.change_language(c.currentData())); return c
     def change_language(self, l):
         if l == language.code(): return
+        try: config.write_data(language=l)
+        except OSError: pass       # the window changes all the same
         language.choose(l); translate_qt(QApplication.instance()); n = MainWindow(); n.new_version = self.new_version; n.setGeometry(self.geometry()); n.show(); QApplication.instance().main_window = n; self.close(); self.deleteLater()
 
     # ----- background work
@@ -178,7 +193,7 @@ class MainWindow(QMainWindow):
         self.order = QComboBox()
         self.order.addItems([txt('Newest first'),txt('Mod name'),txt('File size')])
         self.order.activated.connect(lambda _: self.list_files())
-        self.files.itemActivated.connect(lambda i: self.load_mod(i.data(Qt.UserRole)))
+        self.files.itemActivated.connect(lambda _: self.open_selected())
         self.filter = QLineEdit()
         self.filter.setPlaceholderText(txt('Search mods…'))
         self.filter.setClearButtonEnabled(True)
@@ -240,15 +255,23 @@ class MainWindow(QMainWindow):
         self.folder.setText(str(root))
         self.files.clear()
         try:
-            entries = [(f.stat(),f) for f in root.iterdir()
-                       if f.suffix.lower()=='.pmp' and f.is_file()]
+            found = [f for f in root.iterdir() if f.suffix.lower() in ('.pmp', '.zip')]
         except OSError:
-            entries = []
-        key = (lambda e: -e[0].st_mtime,lambda e: e[1].stem.casefold(),lambda e: -e[0].st_size)[self.order.currentIndex()]
-        for stat,f in sorted(entries,key=key):
-            item = QListWidgetItem(f.stem)
+            found = []
+        entries = []
+        for f in found:
+            try:
+                if not f.is_file(): continue
+                stat = f.stat()
+                members = [None] if f.suffix.lower() == '.pmp' else listed_packs(f, stat.st_mtime_ns, stat.st_size)
+            except (OSError, ValueError, *DAMAGED): continue       # not an archive that can be opened
+            entries += [(stat, f, m, f'{m}   ·   {f.name}' if m else f.name if f.suffix.lower() == '.zip' else f.stem) for m in members]
+        key = (lambda e: -e[0].st_mtime,lambda e: e[3].casefold(),lambda e: -e[0].st_size)[self.order.currentIndex()]
+        for stat,f,member,title in sorted(entries,key=key):
+            item = QListWidgetItem(title)
             item.setData(Qt.UserRole,str(f))
-            item.setToolTip(f"{f.name}   ·   {stat.st_size / 1048576:.1f} {txt('MB')}   ·   {time.strftime('%d/%m/%Y',time.localtime(stat.st_mtime))}")
+            item.setData(Qt.UserRole + 1,member)
+            item.setToolTip(f"{title if member else f.name}   ·   {stat.st_size / 1048576:.1f} {txt('MB')}   ·   {time.strftime('%d/%m/%Y',time.localtime(stat.st_mtime))}")
             self.files.addItem(item)
         self.filter_files(self.filter.text())
 
@@ -260,12 +283,12 @@ class MainWindow(QMainWindow):
             if not item.isHidden(): found.append(i)
         self.files.setCurrentRow(found[0] if found else -1)
         self.open_item.setEnabled(bool(found))
-        self.counter.setText(txt('{n} PMP files', n=len(found)) if found else txt('No PMP files found. Use “Open a mod” for ZIP files.'))
+        self.counter.setText(txt('Mods found: {n}', n=len(found)) if found else txt('No mods found in PMP or ZIP files.'))
 
     def open_selected(self):
         item = self.files.currentItem()
         if item and not item.isHidden() and not self.busy:
-            self.load_mod(item.data(Qt.UserRole))
+            self.load_mod(item.data(Qt.UserRole), item.data(Qt.UserRole + 1))
 
     def show_home(self):
         self.list_files()
@@ -304,9 +327,12 @@ class MainWindow(QMainWindow):
         if f: self.load_mod(f)
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls() and self.pages.currentWidget() in (self.p_home, self.p_choices): e.acceptProposedAction()
-    def dropEvent(self, e): self.load_mod(e.mimeData().urls()[0].toLocalFile())
-    def load_mod(self, f):
-        config.write_data(last_folder=str(Path(f).parent)); self.run_job(lambda d: read_pack(f), self.show_choices, 'Reading the mod')
+    def dropEvent(self, e):
+        f = next((u.toLocalFile() for u in e.mimeData().urls() if u.toLocalFile().lower().endswith(('.pmp', '.zip'))), None)
+        QTimer.singleShot(0, lambda: self.load_mod(f) if f else self.show_error(txt('Drop a .pmp or .zip file saved on your computer.')))       # after the drop: the other program is waiting
+    def load_mod(self, f, member=None):
+        if self.busy: return
+        config.write_data(last_folder=str(Path(f).parent)); self.run_job(lambda d: read_pack(f, member), self.show_choices, 'Reading the mod')
 
     # ----- choosing the variants
     def _build_choices(self, w):
@@ -997,7 +1023,8 @@ def translate_qt(a):
 def application(lang=None):
     QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Crossweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('io.github.rootcaster.Crossweave' if getattr(sys, 'frozen', False) else 'local-crossweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('crossweave.svg')))); language.choose(lang or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#0b191e'))
     for r, c in ((QPalette.Window, '#0b191e'), (QPalette.WindowText, '#efeffa'), (QPalette.Base, '#19282d'), (QPalette.Text, '#efeffa'), (QPalette.Button, '#19282d'), (QPalette.ButtonText, '#efeffa'), (QPalette.ToolTipBase, '#19282d'), (QPalette.ToolTipText, '#efeffa'), (QPalette.Highlight, '#2f7480')): q.setColor(r, QColor(c))
-    a.setPalette(q); a.setStyleSheet(STYLE); return a
+    a.setPalette(q); q.setColor(QPalette.Window, QColor('#7fb3c2')); a.setPalette(q, 'QCheckBox')       # Fusion draws the outline of the boxes from this colour: an empty box must be visible
+    a.setStyleSheet(STYLE); return a
 
 
 def main(file_path=None, lang=None):

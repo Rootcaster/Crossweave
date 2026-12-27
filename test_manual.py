@@ -112,3 +112,48 @@ class ManualTools(unittest.TestCase):
             box.setChecked(False)
         self.assertFalse(w.convert_action.isEnabled())
         w.close()
+
+    def test_settings_and_messages(self):
+        """The settings survive a damaged file, and an error says what is wrong."""
+        import tempfile
+        from pathlib import Path
+        from zipfile import BadZipFile
+        from crossweave import config, interface as ui
+        with tempfile.TemporaryDirectory() as d, patch.object(config, 'BASE', Path(d)), patch.object(config, 'SETTINGS', Path(d) / 'settings.json'):
+            config.write_data(mods='é'); self.assertEqual(config.write_data(game_dir='B'), dict(mods='é', game_dir='B')); self.assertEqual([x.name for x in Path(d).iterdir()], ['settings.json'])
+            for damaged in ('[]', '{"mods": "A', ''):
+                config.SETTINGS.write_text(damaged, encoding='utf-8'); self.assertEqual(config.read_data(), {}); self.assertEqual(config.write_data(mods='A'), dict(mods='A'))
+        self.assertEqual(ui.reason(BadZipFile('x')), ui.reason(EOFError())); self.assertNotIn('Errno', ui.reason(FileNotFoundError(2, 'x', 'a.pmp'))); self.assertIn('a.pmp', ui.reason(PermissionError(13, 'x', 'a.pmp')))
+        self.assertEqual(ui.reason(FileNotFoundError('own words')), 'own words'); self.assertEqual(ui.reason(ValueError('own words')), 'own words'); self.assertEqual(ui.reason(KeyError('x')), ui.txt('An unexpected problem occurred.'))
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM')=='offscreen','offscreen Qt')
+    def test_language_and_boxes(self):
+        """The language chosen in the window is kept, and an empty box can be seen."""
+        from crossweave import interface as ui
+        app = ui.QApplication.instance() or ui.application()
+        before = ui.language.code(); kept = {}; w = ui.MainWindow()
+        with patch.object(ui.config, 'write_data', lambda **k: kept.update(k)): w.change_language('de')
+        self.assertEqual((kept.get('language'), ui.language.code()), ('de', 'de')); app.main_window.close(); ui.language.choose(before)
+        box = ui.QCheckBox(''); box.resize(40, 30); box.setStyleSheet(''); box.show(); app.processEvents(); image = box.grab().toImage(); light = [image.pixelColor(x, y).lightnessF() for x in range(image.width()) for y in range(image.height())]
+        self.assertGreater(max(light), .5); box.close()
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM')=='offscreen','offscreen Qt')
+    def test_library_with_archives(self):
+        """The library shows the packs of a .zip, and opens the one that was chosen."""
+        import tempfile
+        from pathlib import Path
+        from zipfile import ZipFile
+        from crossweave import interface as ui
+        app = ui.QApplication.instance() or ui.application()
+        with tempfile.TemporaryDirectory() as d:
+            def archive(name, *files):
+                with ZipFile(Path(d) / name, 'w') as z: [z.writestr(n, b'{}') for n in files]
+            archive('alone.pmp', 'meta.json'); archive('several.zip', 'Body/A.pmp', 'B.pmp', '__MACOSX/._B.pmp'); archive('pack.zip', 'meta.json'); archive('photos.zip', 'a.png'); (Path(d) / 'broken.zip').write_bytes(b'PK' * 40)
+            with patch.object(ui.config, 'read_data', lambda: dict(last_folder=d)), patch.object(ui.config, 'write_data', lambda **k: k):
+                w = ui.MainWindow(); w.order.setCurrentIndex(1); w.list_files(); shown = [w.files.item(i) for i in range(w.files.count())]
+                self.assertEqual([x.text() for x in shown], ['alone', 'B.pmp   ·   several.zip', 'Body/A.pmp   ·   several.zip', 'pack.zip'])
+                asked = []; w.load_mod = lambda f, member=None: asked.append((Path(f).name, member))
+                for i in range(4): w.files.setCurrentRow(i); w.open_selected()
+                self.assertEqual(asked, [('alone.pmp', None), ('several.zip', 'B.pmp'), ('several.zip', 'Body/A.pmp'), ('pack.zip', None)])
+                asked.clear(); w.files.setCurrentRow(2); w.files.itemActivated.emit(shown[2]); self.assertEqual(asked, [('several.zip', 'Body/A.pmp')])       # double click
+                w.filter.setText('several'); self.assertEqual(w.counter.text(), ui.txt('Mods found: {n}', n=2)); w.close()
