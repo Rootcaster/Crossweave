@@ -73,7 +73,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 4. Les couches sont remises dans l’ordre, de la peau vers l’extérieur.
 5. Le nouveau pack utilise la peau du nouveau corps. Le même modèle sert à toutes les races féminines, sauf les Lalafelles.
 
-Le mod d’origine n’est jamais modifié et un pack existant n’est jamais remplacé. Tout se passe sur ton ordinateur et rien n’est envoyé sur internet ; les liens ouvrent seulement ton navigateur.
+Le mod d’origine n’est jamais modifié et un pack existant n’est jamais remplacé. Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Crossweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 
 ## Limites
 

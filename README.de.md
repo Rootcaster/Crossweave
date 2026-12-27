@@ -73,7 +73,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 4. Die Lagen werden wieder geordnet, von der Haut nach außen.
 5. Das neue Paket benutzt die Haut des neuen Körpers. Dasselbe Modell gilt für alle weiblichen Völker außer Lalafell.
 
-Der ursprüngliche Mod wird nie verändert und ein vorhandenes Paket nie überschrieben. Alles läuft auf deinem Computer, nichts wird ins Internet gesendet; die Links öffnen nur deinen Browser.
+Der ursprüngliche Mod wird nie verändert und ein vorhandenes Paket nie überschrieben. Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am Tag fragt Crossweave bei GitHub nach, ob es eine neue Version gibt: Das lässt sich in den Einstellungen abschalten. Das Flatpak hat keinen Internetzugang und fragt deshalb nie nach.
 
 ## Grenzen
 

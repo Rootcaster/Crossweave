@@ -73,7 +73,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 4. Layers are put back in order, from the skin outwards.
 5. The new pack uses the skin of the new body. The same model is used for every female race except Lalafell.
 
-The original mod is never changed, and an existing pack is never overwritten. Everything runs on your computer and nothing is sent over the internet; the links only open your browser.
+The original mod is never changed, and an existing pack is never overwritten. Everything runs on your computer. None of your files leave it. Once a day, Crossweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 
 ## Limits
 
