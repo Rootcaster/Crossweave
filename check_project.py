@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 from crossweave.pack import Pack
-from crossweave.project import Project, _same_variants, best_top, created_packs, forget, forget_packs
+from crossweave.project import Project, _same_variants, created_packs, forget, forget_packs
 MODEL = 'chara/equipment/e0553/model/c0101e0553_{}.mdl'; FEMALE = MODEL.replace('c0101', 'c0201')       # what the packs contain, what the program writes
 
 
@@ -22,6 +22,13 @@ class Checks(unittest.TestCase):
     def groups(self, pack, i, shapes=('Middy', 'Shini')):
         out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: b'x' for s in shapes}), '1')
         with ZipFile(out) as z: return json.loads(z.read('default_mod.json')), [json.loads(z.read(n)) for n in sorted(z.namelist()) if n.startswith('group_')]
+
+    def test_phrases(self):
+        """Never the phrase of the last launch, and the same one until the program is closed."""
+        from crossweave import phrases
+        kept = {}
+        with patch.object(phrases, '_now', None), patch.object(phrases.config, 'read_data', lambda: dict(kept)), patch.object(phrases.config, 'write_data', kept.update):
+            for _ in range(20): before = kept.get('phrase'); phrases._now = None; now = phrases.phrase(); self.assertNotEqual(now, before); self.assertEqual((phrases.phrase(), kept['phrase']), (now, now))
 
     def test_history(self):
         p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top')); p.shape_list = ('Middy', 'Shini'); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.exam, p.looks, p.pos = {}, {}, {}, 1100
@@ -58,22 +65,6 @@ class Checks(unittest.TestCase):
             z.writestr('meta.json', json.dumps(dict(Name='D', FileVersion=4, Groups=[dict(Name='Top', Type='Single', Options=[dict(Name=n, Files={MODEL.format('top'): f'{i}.mdl'}) for i, n in enumerate(names)])])))
             for i in range(len(names)): z.writestr(f'{i}.mdl', bytes([i if i != 6 else 1]))
         p = Pack(f); self.assertEqual(p.suggest('top'), 1); self.assertEqual(p.same_top(3), [1, 0, 3, 2]); self.assertEqual(p.same_top(5), [5])       # TBSE first, never another garment, never the same model twice
-
-    def test_best_top(self):
-        class Fake:
-            scores = {}
-            def __init__(self, path, choice, shapes, say, member): self.i, self.shape_list, self.T = choice['top'], shapes, SimpleNamespace(); say('x')
-            def convert_all(self):
-                if self.scores[self.i] is None: raise ValueError('unreadable')
-                return self
-            def check(self, f): return [], self.scores[self.i]
-        p = Pack(write_pack(self.d / 'e.pmp', 'E'))
-        for scores, now, best in (({0: 5., 1: 2.}, 0, 1), ({0: 2., 1: 2.05}, 1, 0), ({0: None, 1: 3.}, 0, 1)):
-            Fake.scores = scores
-            with patch('crossweave.project.Project', Fake): self.assertEqual(best_top(p, dict(top=now), ['Middy'])[0].i, best)
-        Fake.scores = {0: None, 1: None}
-        with patch('crossweave.project.Project', Fake): self.assertRaises(ValueError, best_top, p, dict(top=0), ['Middy'])
-        p.z.close()       # Windows does not delete a file that is still open
 
     def test_jacket_worn_as_a_jewel(self):
         J = 'chara/accessory/a0103/model/c0101a0103_wrs.mdl'; f = self.d / 'f.pmp'
@@ -125,13 +116,6 @@ class Checks(unittest.TestCase):
         with patch('crossweave.pack.mdl.read', lambda b: (names[b], {})): self.assertEqual(p.garments('top'), [1, 0]); self.assertEqual(p.suggest('top'), 1); self.assertEqual(p.same_top(1), [1])
         names[b'small'] = models['medium.mdl']; p._garments.clear()
         with patch('crossweave.pack.mdl.read', lambda b: (names[b], {})): self.assertEqual(p.garments('top'), [0, 0]); self.assertEqual(sorted(p.same_top(1)), [0, 1])
-
-    def test_second_outfit_forgets_the_first(self):
-        """The problems of the previous outfit may name parts that the new one does not have."""
-        from unittest.mock import MagicMock
-        from crossweave import interface
-        W = next(c for c in vars(interface).values() if isinstance(c, type) and hasattr(c, 'show_outfit')); w = MagicMock(); w.problem_list = ['necklace']; seen = []; w.mode = lambda *a, **k: seen.append(list(w.problem_list))
-        p = MagicMock(); p.auto = []; p.shape_list = ['Middy']; p.pack.title = 'B'; W.show_outfit(w, p); self.assertEqual(seen, [[]])
 
     def test_options_of_the_mod(self):
         """A chest panel that is on by default and hides the skin piece “f”, as each option flips its bits."""

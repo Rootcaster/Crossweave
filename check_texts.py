@@ -2,7 +2,7 @@
 import ast, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from crossweave import checks, bodies, known_bodies, tools, pack, outfit
+from crossweave import checks, bodies, known_bodies, phrases, tools, pack, outfit
 from crossweave.texts import TEXTS
 
 
@@ -17,14 +17,13 @@ def used_texts():
                 for a in [*n.args, *[k.value for k in n.keywords if k.arg == 'help_text']]:
                     for c in ([a.body, a.orelse] if isinstance(a, ast.IfExp) else [a]):
                         if isinstance(c, ast.Constant) and isinstance(c.value, str) and (title == 'txt' or len(c.value) > 2): r.setdefault(c.value, f.name)
-    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], [p for _, p in tools.PROBLEMS], checks.SENTENCES.values(), pack.NAMES.values(), outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
+    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], list(tools.GROUPS), phrases.PHRASES, checks.SENTENCES.values(), pack.NAMES.values(), outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
     s = (Path(__file__).parent / 'crossweave/outfit.py').read_text(encoding='utf-8'); [r.setdefault(x, 'outfit') for x in ('Small details', 'Lower body', 'top', 'legs', 'hands', 'feet', 'Dress', 'Skirt', 'Panties')]
     [r.setdefault(x, 'interface') for x in ('Front', 'Back', 'Side', 'Other side', 'Left or right', 'Down or up', 'Back or front', 'Tilt forward or back', 'Turn around itself', 'Tilt sideways')]
     [r.setdefault(x, 'project') for x in ('Skin was showing through', 'Two garments were clipping', 'The fabric was crumpled', 'The fabric had a fold', 'The hem went below the feet')]
-    [r.setdefault(x, 'tools') for x in ('Light', 'Medium', 'Strong', 'Smaller', 'Normal size', 'Larger')]
     [r.setdefault(x, 'help_text') for x in ('A 3D studio for fitting, adjusting and exporting outfits.', 'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.', 'This alpha runs locally. Check the result in motion before using the exported outfit.', 'Open source · MIT license', 'Hands', 'Feet')]
     [r.setdefault(x, 'known_bodies') for k in known_bodies.KNOWN for x in (k[2], *k[5:6])]; [r.setdefault(x, 'interface') for x in ('All bodies', 'Ready', 'To download', 'Not found', 'Your other bodies', 'free, no account', 'the site may ask you to sign in', 'named by some outfits, no page found')]
-    [r.pop(x, None) for x in ('alpha', 'dimension', 'Crossweave', 'eyebrow', 'brand', 'body_name')]
+    [r.pop(x, None) for x in ('alpha', 'dimension', 'Crossweave', 'eyebrow', 'phrase', 'brand', 'body_name')]
     return r
 
 

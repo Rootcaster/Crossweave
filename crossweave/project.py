@@ -232,23 +232,6 @@ def forget_packs(file_path, gone):
     f = Path(file_path); d = json.loads(f.read_text(encoding='utf-8')); gone = {str(g) for g in gone}; d['exports'] = [e for e in d.get('exports') or [] if e not in gone]; m = f.stat(); t = f.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8'); os.utime(t, (m.st_atime, m.st_mtime)); t.replace(f)       # same date: the list keeps its order
 
 
-def best_top(pack, choice, goal, say=lambda x: None):
-    """Convert the outfit from several bodies and sizes of the same top, corrections included: a quick conversion does not predict
-    the best one reliably. Returns (the best project, [(score, variant), ...] best first)."""
-    c = pack.same_top(choice['top']); r = []; best = error = None
-    for n, i in enumerate(c):
-        head = txt('Body {n} of {total}: {name}', n=n + 1, total=len(c), name=pack.options['top'][i]['title'])
-        def tell(t): say(f'{head}\n{t}')
-        tell.tick = getattr(say, 'tick', lambda: None); say(head)
-        ch = dict(choice, top=i) | {k: j for k in choice if k in bodies.JEWELS and pack.with_top(k, choice['top']) == choice[k] and (j := pack.with_top(k, i)) is not None}       # a jacket worn as a jewel goes with its top
-        try: p = Project(pack.pack_path, ch, goal, tell, pack.internal).convert_all(); s = sum(p.check(f)[1] for f in p.shape_list) / len(p.shape_list)
-        except ValueError as e: error = e; continue       # this variant cannot be read: the others may work
-        if best is None or s < min(r)[0]: best = p       # only one outfit is kept in memory
-        r.append((s, i)); p = None
-    if not r: raise error
-    best.say = best.T.say = say; best.T.tick = getattr(say, 'tick', lambda: None); return best, sorted(r)
-
-
 def _same_variants(d):
     """Variants of a saved outfit, even if the author reordered them. The edits only make sense on the same models."""
     pack = Pack(d['source'], d.get('member')); choice = dict(d['choice'])
