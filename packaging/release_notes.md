@@ -1,20 +1,23 @@
-**First alpha, with many bugs.** Crossweave turns outfits made for men (TBSE) into outfits for women. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
+**Third alpha, still with many bugs.** Look at the result in motion before using it. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- Five female bodies: Tre+, Bibo+, YAB+, Rue+ and LavaBod+. One of them is enough, with TBSE.
-- Several chest sizes in the same pack.
-- Preview next to the original, warnings on doubtful spots, guided corrections and fifteen tools.
+- A tiny piece of fabric without any surface no longer stops the conversion.
+- Jackets that a mod stores in a jewel slot (bracelets, earrings) are now ordered with the other layers.
+- Layers are pushed apart only where it really mends something.
+- Fitting the outfit needs about half as much memory.
 
-**Première alpha, avec beaucoup de bugs.** Crossweave transforme les tenues pour hommes (TBSE) en tenues pour femmes. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
+**Troisième alpha, toujours avec beaucoup de bugs.** Regarde le résultat en mouvement avant de l’utiliser. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- Cinq corps féminins : Tre+, Bibo+, YAB+, Rue+ et LavaBod+. Un seul suffit, avec TBSE.
-- Plusieurs tailles de poitrine dans le même pack.
-- Aperçu à côté de l’original, alertes sur les endroits douteux, corrections guidées et quinze outils.
+- Un minuscule morceau de tissu sans surface n’arrête plus la conversion.
+- Les vestes qu’un mod range dans un emplacement de bijou (bracelets, boucles d’oreilles) sont maintenant ordonnées avec les autres couches.
+- Les couches ne sont écartées que là où cela répare vraiment quelque chose.
+- L’ajustement de la tenue demande environ deux fois moins de mémoire.
 
-**Erste Alpha mit vielen Fehlern.** Crossweave verwandelt Outfits für Männer (TBSE) in Outfits für Frauen. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
+**Dritte Alpha, weiterhin mit vielen Fehlern.** Sieh dir das Ergebnis in Bewegung an, bevor du es benutzt. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- Fünf weibliche Körper: Tre+, Bibo+, YAB+, Rue+ und LavaBod+. Einer davon genügt, zusammen mit TBSE.
-- Mehrere Brustgrößen im selben Paket.
-- Vorschau neben dem Original, Hinweise auf zweifelhafte Stellen, geführte Korrekturen und fünfzehn Werkzeuge.
+- Ein winziges Stoffstück ohne Fläche bricht die Umwandlung nicht mehr ab.
+- Jacken, die ein Mod in einem Schmuckplatz ablegt (Armbänder, Ohrringe), werden jetzt mit den anderen Lagen geordnet.
+- Lagen werden nur noch dort auseinandergeschoben, wo es wirklich etwas verbessert.
+- Das Anpassen des Outfits braucht etwa halb so viel Speicher.
 
 - **Windows**: `Crossweave.exe`
 - **Linux**: `Crossweave-x86_64.AppImage` / `Crossweave.flatpak`

@@ -82,6 +82,16 @@ def weld_vertices(P, eps=1e-5):
     return np.unique(np.round(np.asarray(P) / eps).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
 
 
+def pieces(n, a, b):
+    """Number of the connected piece each of the n points belongs to; a, b: points that are linked."""
+    l = np.arange(n)
+    while True:
+        m = l.copy(); np.minimum.at(m, a, l[b]); np.minimum.at(m, b, l[a]); m = m[m]
+        if (m == l).all(): break
+        l = m
+    return np.unique(l, return_inverse=True)[1].ravel() if n else l
+
+
 class Fabric:
     """Welded mesh: edges, connected pieces and smoothing of per-vertex fields."""
     def __init__(self, P, T):
@@ -96,13 +106,7 @@ class Fabric:
         """True if the fabric is modelled as two coincident faces."""
         t = np.sort(self.w[T], 1); return len(t) > 0 and len(np.unique(t, axis=0)) < .8 * len(t)
 
-    def _pieces(self):
-        l = np.arange(self.n)
-        while True:
-            m = l.copy(); np.minimum.at(m, self.a, l[self.b]); np.minimum.at(m, self.b, l[self.a]); m = m[m]
-            if (m == l).all(): break
-            l = m
-        return np.unique(l, return_inverse=True)[1].ravel() if self.n else l
+    def _pieces(self): return pieces(self.n, self.a, self.b)
 
     def average(self, V):
         V = np.asarray(V, float); V2 = V.reshape(len(V), -1); c = np.maximum(np.bincount(self.w, minlength=self.n), 1)

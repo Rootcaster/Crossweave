@@ -313,7 +313,8 @@ class Catalogue:
             if len(own) < 60: return default()
         k = own[np.linspace(0, len(own) - 1, min(len(own), 1200)).astype(int)]; q = skin['P'][k]; w = name_words(hint)
         def score(e):
-            b = self.read_data(e)
+            known = e['file'] in self.c; b = self.read_data(e)
+            if not known: self.c.pop(e['file'], None)       # dozens of bodies are compared: only the chosen one stays in memory
             if same:       # same textures: the very same spot of both skins is compared
                 I, B, ok = Flat.of(b).find(skin['UV'][k], q[:, 0], q); ok = ok < .004; d = np.linalg.norm(np.einsum('nk,nkc->nc', B, b['P'][I]) - q, axis=1)[ok]
                 return (float(np.mean(np.minimum(d, .03))), float((d < 1e-4).mean())) if ok.sum() >= min(30, len(k) / 4) else (.03, 0.)
@@ -529,7 +530,7 @@ class Field:
             t = np.maximum(np.trace(C, axis1=1, axis2=2), 1e-9); k = np.clip(np.trace(B, axis1=1, axis2=2) / t, .35, 1.)
             lam = (.06 * t + 1e-7)[:, None, None]; J = np.linalg.solve(np.transpose(C + lam * np.eye(3), (0, 2, 1)), np.transpose(B + lam * k[:, None, None] * np.eye(3), (0, 2, 1))).transpose(0, 2, 1)
             return mx + np.einsum('nij,nj->ni', J, q - my) + self.X.mean(0), J
-        x, J = geo.par(f, len(Q), 1200); return (x, J) if want_jacobian else x
+        x, J = geo.par(f, len(Q), 400); return (x, J) if want_jacobian else x
 
 
 # ---------- arched foot (heels): the pose comes from the skin of the mod, matched by its texture coordinates

@@ -196,11 +196,11 @@ class Checks(unittest.TestCase):
         u = np.linspace(0, 2 * np.pi, n); tube = np.array([(.01 * np.sin(a), y, .01 * np.cos(a)) for a in u for y in x]); q = part(tube, F); w = tools.rub_weight(q, tube, tube[n // 2], tube[n // 2], .04, 1., n // 2); self.assertGreater(w[n // 2], .9); self.assertEqual(w[tube[:, 2] < -.005].max(), 0)
 
     def test_belt_stays_on_the_fabric(self):
-        """A belt of the same part, with long triangles, does not cut through the curved fabric below it, and what is laid on it follows."""
+        """A belt of the same part, with long triangles, does not cut through the curved fabric below it, and what is laid on it follows. Even on the earrings: some mods put a jacket there."""
         from crossweave import geo, trims
         def strip(r, y0, y1, n, m): a = np.linspace(-1, 1, n); y = np.linspace(y0, y1, m); i = lambda u, v: u * m + v; return np.array([(r * np.sin(u), v, r * np.cos(u)) for u in a for v in y]), np.array([t for u in range(n - 1) for v in range(m - 1) for t in ((i(u, v), i(u + 1, v), i(u + 1, v + 1)), (i(u, v), i(u + 1, v + 1), i(u, v + 1)))])
         body, cloth, belt = strip(.09, 0, .3, 41, 31), strip(.1, 0, .3, 41, 31), strip(.1035, .14, .16, 9, 2); P = np.concatenate([cloth[0], belt[0]]); F = np.concatenate([cloth[1], belt[1] + len(cloth[0])]); fabric = geo.Fabric(P, F); lab = fabric.lab[fabric.w]; S = geo.Surface(*body, None, .03)
-        part = SimpleNamespace(id='a', place='top', fabric=fabric, rigid=np.zeros(2, bool)); co = dict(i=np.zeros(0, int), I=np.zeros((0, 3), int), B=np.zeros((0, 3)), direction=np.zeros(0), ext=np.zeros(0, bool), e=np.zeros(0)); T = SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[part], tr=dict(a=slice(0, len(P))), Ssrc=S, target=lambda s: (None, S), seams=np.zeros(0, int), co=co, St_n=lambda X: np.zeros((0, 3)))
+        part = SimpleNamespace(id='a', place='ear', fabric=fabric, rigid=np.zeros(2, bool)); co = dict(i=np.zeros(0, int), I=np.zeros((0, 3), int), B=np.zeros((0, 3)), direction=np.zeros(0), ext=np.zeros(0, bool), e=np.zeros(0)); T = SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[part], tr=dict(a=slice(0, len(P))), Ssrc=S, target=lambda s: (None, S), seams=np.zeros(0, int), co=co, St_n=lambda X: np.zeros((0, 3)))
         t, = trims.find(T); self.assertEqual(len(t.vertices), 18); X = P.copy(); b = lab == lab[-1]; X[b] *= [.97, 1, .97]; self.assertGreater(trims.buried(T, 'x', X, t)[0], .2); Z = trims.lay(T, 'x', X); self.assertLess(trims.buried(T, 'x', Z, t)[0], .01); self.assertTrue((Z[~b] == X[~b]).all()); self.assertLessEqual(np.linalg.norm(Z - X, axis=1).max(), trims.FAR + 1e-9)
         again = trims.lay(T, 'x', Z); self.assertTrue((again == Z).all()); X2 = X.copy(); L2 = trims.lay(T, 'x', X, only=[t]); self.assertLess(trims.buried(T, 'x', L2, t)[0], trims.buried(T, 'x', X, t)[0]); self.assertGreater(trims.noticeable(T, 'x', X, t), 0); self.assertEqual(trims.noticeable(T, 'x', Z, t), 0); self.assertTrue((X == X2).all()); self.assertIs(trims.nearest(T, dict(a=X), 'a', int(np.linalg.norm(X[~b] - X[b][8], axis=1).argmin())), t)
 
@@ -381,7 +381,7 @@ class Checks(unittest.TestCase):
         from crossweave.outfit import ORDER, Outfit
         k = 21; g = np.linspace(0, .2, k); x, y = map(np.ravel, np.meshgrid(g, g)); belt = np.stack([x, y, 0 * x], 1); c = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.concatenate([np.stack([c, c + 1, c + k + 1], 1), np.stack([c, c + k + 1, c + k], 1)]); n = len(belt); up = np.tile([0., 0, 1], (n, 1)); Y = np.concatenate([belt, belt + [0, 0, .004]]); I = F[[np.flatnonzero((F == j).any(1))[0] for j in range(n)]]
         parts = [SimpleNamespace(id=j, T=F, N=up, fabric=geo.Fabric(belt, F), rigid=np.zeros(1, bool)) for j in 'ab']
-        def outfit(ext): return SimpleNamespace(Y=Y, part_list=parts, tr=dict(a=slice(0, n), b=slice(n, 2 * n)), lab=np.repeat([0, 1], n), seams=[], both=dict(i=np.arange(n, 2 * n), I=I, B=(I == np.arange(n)[:, None]).astype(float), direction=np.ones(n), ext=ext, e=np.full(n, .004)), St_n=lambda X, co: up[:len(co['i'])], _gaps=lambda X: Outfit._gaps(o, X))
+        def outfit(ext): return SimpleNamespace(Y=Y, part_list=parts, tr=dict(a=slice(0, n), b=slice(n, 2 * n)), lab=np.repeat([0, 1], n), seams=[], both=dict(i=np.arange(n, 2 * n), I=I, B=(I == np.arange(n)[:, None]).astype(float), direction=np.ones(n), ext=ext, e=np.full(n, .004)), St_n=lambda X, co: up[:len(co['i'])], _gaps=lambda X: Outfit._gaps(o, X), T=np.concatenate([F, F + n]), _worth=lambda X, Z: Outfit._worth(o, X, Z))
         S = SimpleNamespace(N=up[:1], g=SimpleNamespace(closest=lambda X: (np.zeros(len(X), int), None))); run = lambda X, movable=np.ones(2 * n, bool): Outfit._outward(o, X, S, movable, np.ones(2 * n)); near = np.linalg.norm(belt[:, :2] - .1, axis=1); bad = Y.copy(); bad[n:, 2] = np.where(near < .025, -.002, .004)
         with patch('crossweave.outfit.other_face', lambda p: np.arange(p.fabric.n)), patch('crossweave.outfit.as_one_block', lambda p, v: v):
             o = outfit(np.ones(n, bool)); self.assertIs(run(Y), Y); Z = run(bad); self.assertTrue((Z[n:, 2] > 0).all()); self.assertTrue((Z >= bad).all()); self.assertTrue(np.array_equal(Z[:n], belt)); push = (Z - bad)[n:, 2]; self.assertLess(np.abs(push[F] - push[np.roll(F, 1, 1)]).max(), .0016); self.assertLess(push[near > .08].max(), 1e-4)
@@ -399,6 +399,41 @@ class Checks(unittest.TestCase):
         g = np.linspace(0, .2, 21); x, y = map(np.ravel, np.meshgrid(g, g)); P = np.stack([x, y, 0 * x], 1); c = (np.arange(20)[:, None] * 21 + np.arange(20)).ravel(); f = Fabric(P, np.concatenate([np.stack([c, c + 1, c + 22], 1), np.stack([c, c + 22, c + 21], 1)]))
         Q = f.average(P); d = np.linalg.norm(Q[:, :2] - .1, axis=1); H = np.where(d < .005, .004, np.where(d < .012, .0005, 0)); h = f.slope(H, Q)
         self.assertTrue((h >= H).all()); self.assertEqual(h.max(), .004); self.assertLess(np.abs(h[f.a] - h[f.b]).max(), .0018); self.assertLess(h[d > .06].max(), 1e-4)
+
+    def sheets(self, *l):
+        """Outfit made of flat square pieces: (place, height, size, points per side)."""
+        from crossweave import geo
+        from crossweave.outfit import Outfit, Part
+        o = Outfit.__new__(Outfit); o.part_list = []
+        for i, (place, z, size, k) in enumerate(l):
+            g = np.linspace(-size / 2, size / 2, k); x, y = map(np.ravel, np.meshgrid(g, g)); c = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); p = Part.__new__(Part); p.id, p.place, p.Y, p.T = f'{place}:{i}', place, np.stack([x, y, 0 * x + z], 1), np.concatenate([np.stack([c, c + 1, c + k + 1], 1), np.stack([c, c + k + 1, c + k], 1)]); p.fabric = geo.Fabric(p.Y, p.T); p.N = geo.normals_of(p.Y, p.T, p.fabric.w); p.G = np.eye(7)[np.zeros(len(p.Y), int)]; p.rigid = np.zeros(1, bool); o.part_list.append(p)
+        o.Y = np.concatenate([p.Y for p in o.part_list]); n = np.cumsum([0] + [len(p.Y) for p in o.part_list]); o.tr = {p.id: slice(a, b) for p, a, b in zip(o.part_list, n, n[1:])}; body = o.part_list[0].Y * [2, 2, 0]; o.Ssrc = geo.Surface(body, o.part_list[0].T, None); o.d = o.Y[:, 2].copy(); o._order_layers(); return o
+
+    def test_jacket_on_the_earrings(self):
+        """Some mods put a jacket on the earrings: it is a layer like any other. A ring is not."""
+        self.assertGreater(len(self.sheets(('top', .002, .2, 21), ('ear', .006, .2, 19)).both['i']), 400); self.assertEqual(len(self.sheets(('top', .002, .2, 21), ('rir', .006, .02, 5)).both['i']), 0)
+
+    def test_pairs_agree_with_the_original(self):
+        """Before anything has moved, no layer asks to be pushed, even beside large triangles."""
+        o = self.sheets(('top', .002, .2, 4), ('dwn', .005, .19, 21), ('glv', .009, .18, 9)); r, _ = o._gaps(o.Y); self.assertGreater(len(r), 100); self.assertTrue((r > .5 * o.both['e']).all()); self.assertFalse(o._crossed(o.Y).any())
+
+    def test_a_push_has_to_mend_something(self):
+        """A jacket pushed away from a belt that came through it stays pushed. A push that mends nothing, or hides one fabric behind another, is undone."""
+        o = self.sheets(('top', .002, .2, 21), ('dwn', .006, .2, 19)); o.seams = np.zeros(0, int); q, r = o.tr['top:0'], o.tr['dwn:1']; near = np.linalg.norm(o.Y[:, :2], axis=1) < .05; bad = o.Y.copy(); bad[r, 2] -= .006 * near[r]; good = o.Y.copy()
+        self.assertTrue(np.array_equal(o._worth(bad, good), good)); self.assertTrue(np.array_equal(o._worth(good, bad), good)); more = good.copy(); more[r, 2] += .003 * near[r]; self.assertTrue(np.array_equal(o._worth(good, more), good)); self.assertTrue(np.array_equal(o._worth(good, good), good))
+
+    def test_piece_without_a_triangle(self):
+        """The last piece of fabric may have vertices and no triangle: the mod still converts."""
+        o = self.sheets(('top', .002, .2, 9), ('dwn', .006, .2, 9)); q = o.part_list[1]; q.Y = np.concatenate([q.Y, [[.031, .012, .0023]]]); q.fabric = type(q.fabric)(q.Y, q.T); q.N = np.concatenate([q.N, [[0., 0, 1]]]); q.G = np.eye(7)[np.zeros(len(q.Y), int)]; q.rigid = np.zeros(2, bool)
+        n = len(o.part_list[0].Y); o.Y = np.concatenate([p.Y for p in o.part_list]); o.tr = {'top:0': slice(0, n), 'dwn:1': slice(n, len(o.Y))}; o.d = o.Y[:, 2].copy(); o._order_layers(); self.assertGreater(len(o.both['i']), 0)
+
+    def test_bodies_do_not_pile_up_in_memory(self):
+        """Every body is compared with the skin of the mod, but only the chosen one stays in memory."""
+        from crossweave import bodies
+        x, y = map(np.ravel, np.meshgrid(np.linspace(-.1, .1, 21), np.linspace(1, 1.2, 21))); c = (np.arange(20)[:, None] * 21 + np.arange(20)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + 22], 1), np.stack([c, c + 22, c + 21], 1)])
+        def body(k): return dict(P=np.stack([x, y, .1 + k * .002 * np.sin(20 * y)], 1), T=T, W=np.ones((441, 1)), bone_names=['a'], UV=np.stack([x * 4 + .5, y * 4 - 4 + .1], 1), layout='bibo')
+        C = bodies.Catalogue.__new__(bodies.Catalogue); C.c = {}; C.f = [dict(file=str(k), place='top', family=f'body {k}', title='', naked=True, target=False, layout='bibo') for k in range(6)]
+        with patch('crossweave.bodies._load', lambda f: body(int(f.stem))): e, gap = C.choose('top', body(3)); self.assertEqual((e['file'], gap), ('3', 0.)); C.read_data(e); self.assertLessEqual(len(C.c), 2)
 
 
 if __name__ == '__main__': unittest.main()

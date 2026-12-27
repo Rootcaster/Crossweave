@@ -3,7 +3,6 @@ long triangles: once the fabric underneath has been fitted, they cut through it.
 import hashlib
 import numpy as np
 from . import geo
-from .bodies import JEWELS
 
 GRIDS = {k: np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k for k in range(1, 7)}; STEP = .003       # points checked on each triangle, not only its corners; m between them
 NEAR = .008; LOW, HIGH = .0006, .0014; FAR = .005; HIDDEN = .003       # m: laid on the fabric in the original; gap wanted in the result; largest move. Share that may stay below
@@ -42,8 +41,7 @@ def find(T):
     if hasattr(T, 'trims'): return T.trims
     r = []; lab = T.lab[T.T[:, 0]]; F = T.Y[T.T]; area = np.bincount(lab, np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) / 2, T.lab.max() + 1); rigid = np.concatenate([p.rigid for p in T.part_list])
     order = np.argsort(lab, kind='stable'); start = np.searchsorted(lab[order], np.arange(len(area) + 1)); of = lambda l: order[start[l]:start[l + 1]]; low, high = F.min(1), F.max(1); box = np.full((len(area), 3), np.inf), np.full((len(area), 3), -np.inf); np.minimum.at(box[0], lab, low); np.maximum.at(box[1], lab, high)       # boxes of the pieces: most of them are nowhere near each other
-    jewel = np.zeros(len(area), bool); jewel[T.lab] = np.array([p.place in JEWELS for p in T.part_list])[T.pid]       # the stones of a ring are not braids: hundreds of them, for nothing
-    for l in np.flatnonzero((area > 1e-4) & ~rigid & ~jewel):
+    for l in np.flatnonzero((area > 1e-4) & ~rigid):
         own = of(l); f = T.T[own]; lo, hi = box[0][l] - .02, box[1][l] + .02; big = np.flatnonzero((area > 3 * area[l]) & (box[1] > lo).all(1) & (box[0] < hi).all(1))
         if not len(big): continue
         m = np.sort(np.concatenate([of(b) for b in big])); m = m[((high[m] > lo) & (low[m] < hi)).all(1)]
