@@ -33,9 +33,9 @@ def main():
     if a.prepare or a.convert or a.list_bodies or a.add_body:
         from crossweave import bodies
         try:
+            if a.add_body: print(bodies.add_body(a.add_body))       # first: it may be the body that was missing
             if a.prepare or not bodies.ready():
                 m, j = config.guess_folders(); m, j = a.mods or m, a.game or j; print(m, '|', j); bodies.run_setup(m, j, print); config.write_data(mods=m, game_dir=j)
-            if a.add_body: print(bodies.add_body(a.add_body))
             if a.list_bodies:
                 c = bodies.Catalogue()
                 for f in c.families(): print(f, *(f'   {p}: ' + ', '.join(e['title'] for e in c.targets(p, f)) for p in bodies.PLACES), sep='\n')

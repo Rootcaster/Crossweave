@@ -300,6 +300,7 @@ TEXTS = {
     'Tick several sizes to choose between them in Penumbra.': ('Coche plusieurs tailles pour pouvoir choisir ensuite dans Penumbra.', 'Wähle mehrere Größen, um später in Penumbra umzuschalten.'),
     'Several sizes too, if you like. A dress or a long coat then gets one model per pair: the conversion takes longer.': ('Plusieurs tailles aussi, si tu veux. Une robe ou un long manteau reçoit alors un modèle par combinaison : la conversion prend plus de temps.', 'Auch hier sind mehrere Größen möglich. Ein Kleid oder ein langer Mantel bekommt dann ein Modell pro Kombination: Die Umwandlung dauert länger.'),
     'Comparing the sizes of legs': ('Comparaison des tailles de jambes', 'Beingrößen werden verglichen'),
+    'Added: {items_list}. Now click Read the bodies.': ('Ajouté : {items_list}. Clique maintenant sur « Lire les corps ».', 'Hinzugefügt: {items_list}. Klicke jetzt auf „Körper einlesen“.'),
     'Bodies ready: {items_list}': ('Corps prêts : {items_list}', 'Bereite Körper: {items_list}'),
     'Versions with extra bones (Yiggle)': ('Versions avec os supplémentaires (Yiggle)', 'Versionen mit zusätzlichen Knochen (Yiggle)'),
     'This outfit shows no skin: its base is guessed from its name.': ('Cette tenue ne montre pas de peau : sa base est devinée d’après son nom.', 'Dieses Outfit zeigt keine Haut: Die Basis wird aus dem Namen abgeleitet.'),

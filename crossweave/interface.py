@@ -142,13 +142,14 @@ class MainWindow(QMainWindow):
         m, j = config.guess_folders(); self.e_mods, self.e_game = QLineEdit(m), QLineEdit(j)
         def ch(e, t): return row(e, make_button('Browse…', lambda: (d := QFileDialog.getExistingDirectory(self, txt(t), e.text())) and e.setText(d)))
         self.l_bodies = label('', 's')
-        w.setLayout(column(row(make_button(txt('‹  Library'), self.show_home) if bodies.ready() else None, None, self.language_menu()), None, label(txt('Crossweave   /   Settings'), 't'), label('This program turns outfits made for men (TBSE) into outfits for women. Before you start, it has to read the bodies installed on your computer. Nothing is sent over the internet.', 's'), label('<b>Your Penumbra mod folder</b> (it must contain TBSE and at least one female body)'), ch(self.e_mods, 'Penumbra mod folder'), label('<b>Game folder</b> (the one that contains “game”)'), ch(self.e_game, 'Final Fantasy XIV folder'), self.l_bodies, row(make_button('Add a body from a file…', self.add_body, help_text='For a body that is not installed in Penumbra: choose its .pmp file.') if bodies.ready() else None, None, make_button('Read the bodies', self.run_setup, True)), None, margin=80, gap=14)); self.list_bodies()
-    def list_bodies(self): f = bodies.Catalogue().known(); self.l_bodies.setText(txt('Bodies ready: {items_list}', items_list=', '.join(f)) if f else '')
+        w.setLayout(column(row(make_button(txt('‹  Library'), self.show_home) if bodies.ready() else None, None, self.language_menu()), None, label(txt('Crossweave   /   Settings'), 't'), label('This program turns outfits made for men (TBSE) into outfits for women. Before you start, it has to read the bodies installed on your computer. Nothing is sent over the internet.', 's'), label('<b>Your Penumbra mod folder</b> (it must contain TBSE and at least one female body)'), ch(self.e_mods, 'Penumbra mod folder'), label('<b>Game folder</b> (the one that contains “game”)'), ch(self.e_game, 'Final Fantasy XIV folder'), self.l_bodies, row(make_button('Add a body from a file…', self.add_body, help_text='For a body that is not installed in Penumbra: choose its .pmp file.'), None, make_button('Read the bodies', self.run_setup, True)), None, margin=80, gap=14)); self.list_bodies()
+    def list_bodies(self):
+        f = ', '.join(bodies.Catalogue().known()); self.l_bodies.setText('' if not f else txt('Bodies ready: {items_list}', items_list=f) if bodies.ready() else txt('Added: {items_list}. Now click Read the bodies.', items_list=f))
     def run_setup(self):
         m, j = self.e_mods.text().strip(), self.e_game.text().strip(); config.write_data(mods=m, game_dir=j); self.run_job(lambda d: bodies.run_setup(m, j, d), lambda r: (self.list_bodies(), self.show_home()), 'Reading the installed bodies')
     def add_body(self):
         f, _ = QFileDialog.getOpenFileName(self, txt('Choose a body'), str(Path.home()), txt('Penumbra pack (*.pmp)'))
-        if f: self.run_job(lambda d: bodies.add_body(f), lambda n: (self.list_bodies(), self.show_bodies()), 'Reading the installed bodies')
+        if f: self.run_job(lambda d: bodies.add_body(f), lambda n: (self.list_bodies(), self.show_bodies() if bodies.ready() else self.go_to(self.p_setup)), 'Reading the installed bodies')       # at the first launch, the bodies are still to be read
 
     # ----- list of the bodies
     def _build_bodies(self, w):
