@@ -435,5 +435,11 @@ class Checks(unittest.TestCase):
         C = bodies.Catalogue.__new__(bodies.Catalogue); C.c = {}; C.f = [dict(file=str(k), place='top', family=f'body {k}', title='', naked=True, target=False, layout='bibo') for k in range(6)]
         with patch('crossweave.bodies._load', lambda f: body(int(f.stem))): e, gap = C.choose('top', body(3)); self.assertEqual((e['file'], gap), ('3', 0.)); C.read_data(e); self.assertLessEqual(len(C.c), 2)
 
+    def test_patch_notes_of_this_version(self):
+        """Every version comes with its own patch notes, in the three languages: GitHub shows them on the release page."""
+        from crossweave import config
+        s = (Path(__file__).parent / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}')
+        for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+
 
 if __name__ == '__main__': unittest.main()
