@@ -48,7 +48,7 @@ def main():
                 print(p.export_pack(a.output))
         except (ValueError, OSError) as e: print(e, file=sys.stderr); return 1
         return 0
-    if a.lang: config.write_data(language=a.lang)
+    if a.lang: config.remember(language=a.lang)
     from crossweave.interface import main as open_project
     return open_project(a.file, a.lang)
 
