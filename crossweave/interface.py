@@ -1021,7 +1021,7 @@ def translate_qt(a):
 
 
 def application(lang=None):
-    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Crossweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('io.github.rootcaster.Crossweave' if getattr(sys, 'frozen', False) else 'local-crossweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('crossweave.svg')))); language.choose(lang or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#0b191e'))
+    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Crossweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('io.github.rootcaster.Crossweave' if getattr(sys, 'frozen', False) else 'local-crossweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('crossweave.svg')))); language.choose(lang or config.read_data().get('language') or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#0b191e'))
     for r, c in ((QPalette.Window, '#0b191e'), (QPalette.WindowText, '#efeffa'), (QPalette.Base, '#19282d'), (QPalette.Text, '#efeffa'), (QPalette.Button, '#19282d'), (QPalette.ButtonText, '#efeffa'), (QPalette.ToolTipBase, '#19282d'), (QPalette.ToolTipText, '#efeffa'), (QPalette.Highlight, '#2f7480')): q.setColor(r, QColor(c))
     a.setPalette(q); q.setColor(QPalette.Window, QColor('#7fb3c2')); a.setPalette(q, 'QCheckBox')       # Fusion draws the outline of the boxes from this colour: an empty box must be visible
     a.setStyleSheet(STYLE); return a

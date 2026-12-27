@@ -157,3 +157,16 @@ class ManualTools(unittest.TestCase):
                 self.assertEqual(asked, [('alone.pmp', None), ('several.zip', 'B.pmp'), ('several.zip', 'Body/A.pmp'), ('pack.zip', None)])
                 asked.clear(); w.files.setCurrentRow(2); w.files.itemActivated.emit(shown[2]); self.assertEqual(asked, [('several.zip', 'Body/A.pmp')])       # double click
                 w.filter.setText('several'); self.assertEqual(w.counter.text(), ui.txt('Mods found: {n}', n=2)); w.close()
+
+    def test_language_at_start(self):
+        """A real start: the option wins, then the language that was kept, then the one of the computer."""
+        import json, subprocess, sys, tempfile
+        from pathlib import Path
+        start = "import sys; from PySide6.QtWidgets import QApplication; QApplication.exec = lambda *a: 0; from crossweave import __main__ as m, language; sys.argv = ['crossweave'] + sys.argv[1:]; m.main(); print('language', language.code())"
+        def language_of(kept, *options):
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / 'settings.json').write_text(json.dumps(dict(updates=False, **kept)), encoding='utf-8')
+                r = subprocess.run([sys.executable, '-c', start, *options], env={**os.environ, 'CROSSWEAVE_HOME': d, 'QT_QPA_PLATFORM': 'offscreen', 'LC_ALL': 'fr_FR.UTF-8', 'LANGUAGE': 'fr'}, cwd=Path(__file__).parent, capture_output=True, text=True, timeout=60)
+                self.assertIn('language ', r.stdout, r.stderr); return r.stdout.split('language ')[-1].strip()
+        self.assertEqual(language_of(dict(language='de')), 'de'); self.assertEqual(language_of(dict(language='de'), '--lang', 'en'), 'en')
+        if sys.platform.startswith('linux'): self.assertEqual(language_of({}), 'fr')
