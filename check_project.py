@@ -367,6 +367,29 @@ class Checks(unittest.TestCase):
         a = np.linspace(0, 2 * np.pi, 16, False); h = np.arange(0, .061, .005); R = np.array([[np.cos(b), 0, np.sin(b)] for _ in h for b in a]); finger = .005 * R + np.repeat(np.c_[0 * h, h, 0 * h], 16, 0); T = np.array([t for k in range(len(h) - 1) for b in range(16) for t in ((16 * k + b, 16 * k + 16 + b, 16 * k + (b + 1) % 16), (16 * k + (b + 1) % 16, 16 * k + 16 + b, 16 * k + 16 + (b + 1) % 16))])
         glove = geo.Surface(finger - .001 * R, T, None, .02); self.assertFalse(_in_an_opening(finger, R, T[64:-64], glove).any())       # nor a finger through its glove
 
+    def test_fabric_follows_the_breast_below(self):
+        """On the flat chest of a man this fabric hung far away; on the woman it lies on the breast and has to move with it."""
+        from crossweave.project import _follow_chest
+        names = ['j_sebo_c', 'j_mune_l', 'j_sk_f_a_l']; chest, free = np.array([False, True, False]), np.array([True, True, False]); own = np.array([[1., 0, 0], [1, 0, 0], [.5, 0, .5], [.7, .3, 0]]); B = np.array([[.6, .4, 0]] * 4)
+        W = own + _follow_chest(own, np.zeros_like(own), B, np.array([.004, np.inf, .004, .004]), chest, free)
+        self.assertTrue(np.allclose(W.sum(1), 1)); self.assertTrue((W > -1e-9).all()); self.assertTrue(np.allclose(W[0], [.6, .4, 0])); self.assertTrue(np.allclose(W[1], own[1]))       # close: follows; far away: unchanged
+        self.assertAlmostEqual(W[2, 2], .5); self.assertAlmostEqual(W[2, 1], .2); self.assertTrue(np.allclose(W[3], [.6, .4, 0]))       # the bones of a skirt or a cape keep their share
+
+    def test_narrow_gap_shows_the_skin(self):
+        """Skin seen only through the gap between an armhole and the arm is not hidden."""
+        from crossweave import geo
+        from crossweave.project import VIEWS
+        w, d = .006, .035; wall = lambda x: np.array([[[x, 0, 0], [x, .3, 0], [x, .3, d]], [[x, 0, 0], [x, .3, d], [x, 0, d]]]); p = np.array([[0, .15, .001]]); n = np.array([[0, 0, 1.]]); gap = np.concatenate([wall(-w / 2), wall(w / 2)])
+        self.assertTrue(geo.seen_from_outside(p, n, [(gap, 0.)], VIEWS)[0]); a, b = np.array([-.05, .1, .006]), np.array([.05, .2, .006]); lid = np.array([[a, [b[0], a[1], a[2]], b], [a, b, [a[0], b[1], a[2]]]]); self.assertFalse(geo.seen_from_outside(p, n, [(np.concatenate([gap, lid]), 0.)], VIEWS)[0])
+
+    def test_room_for_the_largest_bust(self):
+        """The largest bust makes the breast grow around its bone; what no chest bone carries does not move."""
+        from crossweave.project import BUST, _largest_bust
+        M = np.eye(4); M[:3, 3] = .1, 1.2, .05; rest = (None, None, None, ['j_mune_l', 'j_mune_r'], np.stack([M, M]))
+        P = np.array([[.1, 1.2, .05], [.2, 1.3, .15], [.2, 1.3, .15]]); W = np.array([[1., 0], [1, 0], [0, 1]])
+        with patch('crossweave.bodies._rest', lambda: rest): Q = _largest_bust(P, ['j_mune_l', 'j_sebo_c'], W)
+        self.assertTrue(np.allclose(Q[[0, 2]], P[[0, 2]])); self.assertTrue(np.allclose(Q[1] - M[:3, 3], .1 * np.array(BUST)))
+
     def test_no_skin_in_front_of_a_tight_fabric(self):
         """Where the author had removed the skin because the fabric is tighter than the body, the new skin must not come back in front of it; skin the author shows stays."""
         from crossweave import geo

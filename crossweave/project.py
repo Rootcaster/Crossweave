@@ -380,7 +380,7 @@ def _new_skin(s, place, shape_name, X, bb, quick=False):
         for k, m in enumerate(bodies.skin_meshes(b)):
             m = m.copy(); P = goal['P'][a:a + m.vc]; a += m.vc; o = m.P
             if np.abs(P - o).max() > 1e-6: _turn(m, m.copy(), o, P, m.tris, geo.weld_vertices(o))
-            a2 = _missing(s, place, shape_name, (pl, k), m, Sp); m.set(0, _tuck(s, X, place, m.P, m.tris)); c, front = _cache(s, shape_name, m, a2, fabric, quick); rim = front[m.tris].any(1); kept = np.flatnonzero(rim & (np.sort(a2[m.tris], 1)[:, 1] < .008)); rim[kept[_in_an_opening(m.P, m.N, m.tris[kept], fabric[0])]] = False       # no rim of skin in front of the fabric, but no hole in a neckline where the author shows skin
+            a2 = _missing(s, place, shape_name, (pl, k), m, Sp); m.set(0, _tuck(s, X, place, m.P, m.tris)); m.set(0, m.P if quick else _room_for_bust(s, X, place, shape_name, m)); c, front = _cache(s, shape_name, m, a2, fabric, quick); rim = front[m.tris].any(1); kept = np.flatnonzero(rim); rim[kept[_in_an_opening(m.P, m.N, m.tris[kept], fabric[0])]] = False       # no rim of skin in front of the fabric, but no hole in a neckline or above a belt
             m.keep_tris(~(c[m.tris].all(1) & ~front[m.tris].any(1) | rim))
             if len(m.tris): out.append(mdl.compact(m))
     return out
@@ -420,9 +420,38 @@ def _follow_body(T, p, shape_name, x):
     c, S = T.target(shape_name); names = sorted({*p.bone_weights, *T.src['bone_names'], *c['bone_names']}); own = np.stack([p.bone_weights.get(b, np.zeros(len(x))) for b in names], 1)
     A, d0 = _weights_at(T.src, T.Ssrc, p.Y, p.G, names); B, d1 = _weights_at(c, S, x, p.G, names); free = np.array([bool(BODY.match(b)) for b in names]); f = p.fabric
     k = np.clip((.030 - np.maximum(d0, d1)) / .022, 0, 1); k = k * k * (3 - 2 * k) * (1 - np.clip(p.G[:, 5] + p.G[:, 6], 0, 1)) * own[:, free].sum(1); k = f.smooth_out(f.average(k), 3)[f.w]       # full up to 8 mm from the skin, none beyond 30 mm; a shoe does not follow each toe
-    V = np.where(np.isfinite(np.maximum(d0, d1))[:, None], B - A, 0) * free * k[:, None]; V = f.smooth_out(f.average(V), 3)[f.w]; r = p.rigid[f.lab][f.w]
+    V = np.where(np.isfinite(np.maximum(d0, d1))[:, None], B - A, 0) * free * k[:, None]; chest = np.array(['mune' in b for b in names])
+    if chest.any(): V = _follow_chest(own, V, B, d1, chest, free)
+    V = f.smooth_out(f.average(V), 3)[f.w]; r = p.rigid[f.lab][f.w]
     if r.any(): l = f.lab[f.w]; n = np.maximum(np.bincount(l), 1); V[r] = np.stack([np.bincount(l, V[:, q]) for q in range(V.shape[1])], 1)[l[r]] / n[l[r]][:, None]       # buckles and beads move as one block
     return _settled(names, own, V)
+
+
+BUST = 1.08, 1.20, 1.184       # largest bust the game offers: size along the three axes of the chest bones
+def _largest_bust(P, names, W):
+    """Points once the player has picked the largest bust. names, W: bones and weights of the points."""
+    *_, bones, rest = bodies._rest(); R = P.copy()
+    for c in ('_l', '_r'):
+        w = W[:, [k for k, n in enumerate(names) if 'mune' in n and n.endswith(c)]].sum(1); M = rest[bones.index('j_mune' + c)]; A = M[:3, :3]; R += w[:, None] * ((P - M[:3, 3]) @ (A @ np.diag(BUST) @ np.linalg.inv(A) - np.eye(3)).T)
+    return R
+
+
+def _room_for_bust(s, X, place, shape_name, m):
+    """Skin positions once what would go through the fabric with the largest bust is pushed below it: between the corners of a large triangle the breast bulges more than the fabric."""
+    W = m.weights()
+    if not W[:, [k for k, n in enumerate(m.bones) if 'mune' in n]].any(): return m.P
+    Y = {}
+    for p in s.T.part_list:
+        if p.place != place: Y[p.id] = X[p.id]; continue
+        r = _follow_body(s.T, p, shape_name, X[p.id]) or (list(p.bone_weights), np.stack(list(p.bone_weights.values()), 1)); Y[p.id] = _largest_bust(X[p.id], *r)
+    P = _largest_bust(m.P, m.bones, W); return m.P + _tuck(s, Y, place, P, m.tris) - P
+
+
+def _follow_chest(own, V, B, d, chest, free):
+    """The same change of weights V, except that fabric close to the breast moves exactly like it. The author fitted it on the flat chest of a man, where it often hung far away: only its distance d to the new skin counts.
+    Otherwise the breast comes out of the fabric as soon as it moves, or when the player picks a larger bust. free: bones of the body; skirts, capes and hair keep the author's weights. B: weights of the skin."""
+    k = np.clip((.030 - d) / .014, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; W = np.maximum(own + V, 0); total = np.maximum((own + V)[:, free].sum(1, keepdims=True), 0); C = (1 - k) * W * chest + k * B * chest * total; rest = W * (free & ~chest)
+    return np.where(free, C + rest * (total - C.sum(1, keepdims=True)) / np.maximum(rest.sum(1, keepdims=True), 1e-9) - own, V)
 
 
 _rot = {}
@@ -481,6 +510,7 @@ def _in_an_opening(P, N, T, fabric, sunk=.012):
     return (thick & geo.seen_from_outside(p, n, [(fabric.screen, 0.)], pixel=.004)).reshape(len(T), -1).any(1)
 
 
+VIEWS = 160       # the gap between an armhole and the arm only shows from a few directions
 def _cache(s, shape_name, m, a, fabric, quick=False):
     """Skin vertices to remove: missing from the mod's skin and covered by fabric, or requested by the user; and those missing from it that would come out in front of the fabric."""
     P, N = m.P, m.N; t = geo.Fabric(P, m.tris); r = np.zeros(len(P), bool)
@@ -498,7 +528,7 @@ def _cache(s, shape_name, m, a, fabric, quick=False):
         c = covers(S, h); T = m.tris[c[m.tris].any(1)]
         if not len(T): return c
         k = 5; B = np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k; p = np.einsum('sk,nkc->nsc', B, P[T]).reshape(-1, 3); n = geo.unit(np.einsum('sk,nkc->nsc', B, N[T]).reshape(-1, 3)); body = s.T.target(shape_name)[1]
-        seen = geo.seen_from_outside(p, n, [(S.triangles, 0.), (body.triangles, .004)]).reshape(len(T), -1).any(1); c[T[seen].ravel()] = False; return c
+        seen = geo.seen_from_outside(p, n, [(S.triangles, 0.), (body.triangles, .004)], VIEWS).reshape(len(T), -1).any(1); c[T[seen].ravel()] = False; return c
     low = t.average(behind(fabric[0], .022).astype(float)) > 0; f = low & (t.average((a > .008).astype(float)) > .5)
     for _ in range(3): f |= low & (t.neighbours(f.astype(float)) > 0)       # and the few points around it, that are in front of the fabric too
     front = f[t.w]; r = (a > .014) & covers(fabric[0], .02) | front
