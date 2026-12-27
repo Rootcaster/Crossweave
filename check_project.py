@@ -7,6 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 from crossweave.pack import Pack
 from crossweave.project import Project, _same_variants, created_packs, forget, forget_packs
+from crossweave.outfit import Outfit, Shape
 MODEL = 'chara/equipment/e0553/model/c0101e0553_{}.mdl'; FEMALE = MODEL.replace('c0101', 'c0201')       # what the packs contain, what the program writes
 
 
@@ -20,7 +21,7 @@ def write_pack(f, name, none='-Omit-', default=None, reverse=False, medium=b'med
 class Checks(unittest.TestCase):
     def setUp(self): t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name)
     def groups(self, pack, i, shapes=('Middy', 'Shini')):
-        out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: b'x' for s in shapes}), '1')
+        out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: s.encode() for s in shapes}), '1')
         with ZipFile(out) as z: return json.loads(z.read('default_mod.json')), [json.loads(z.read(n)) for n in sorted(z.namelist()) if n.startswith('group_')]
 
     def test_phrases(self):
@@ -31,10 +32,39 @@ class Checks(unittest.TestCase):
             for _ in range(20): before = kept.get('phrase'); phrases._now = None; now = phrases.phrase(); self.assertNotEqual(now, before); self.assertEqual((phrases.phrase(), kept['phrase']), (now, now))
 
     def test_history(self):
-        p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top')); p.shape_list = ('Middy', 'Shini'); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.exam, p.looks, p.pos = {}, {}, {}, 1100
+        p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top'), legs_like={}); p.shape_list = (Shape('Middy'), Shape('Shini')); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.exam, p.looks, p.pos = {}, {}, {}, 1100
         with patch('crossweave.project.tools.apply_edit', lambda T, f, X, o: {k: v + o['amount'] * (1 if f == 'Middy' else 2) for k, v in X.items()}):
-            self.assertEqual(p.state('Shini'), {'top:0': 2200, 'glv:0': 1100})       # gloves: always those of the first shape
-            p.undo(); p.add_edit(dict(amount=3)); self.assertFalse(p.redo()); self.assertEqual(p.state('Shini'), {'top:0': 2204, 'glv:0': 1102}); self.assertEqual(p.state('Middy', 0)['top:0'], 0); self.assertLess(len(p.cache), 60)
+            self.assertEqual(p.state(Shape('Shini')), {'top:0': 2200, 'glv:0': 1100})       # gloves: always those of the first shape
+            p.undo(); p.add_edit(dict(amount=3)); self.assertFalse(p.redo()); self.assertEqual(p.state(Shape('Shini')), {'top:0': 2204, 'glv:0': 1102}); self.assertEqual(p.state(Shape('Middy'), 0)['top:0'], 0); self.assertLess(len(p.cache), 60)
+
+    def test_sizes_of_legs(self):
+        """Gloves are made once, trousers per legs, a bra per chest, a dress per pair; and an edit shows what the pack will contain, whatever the size shown."""
+        def project(dress):
+            p = Project.__new__(Project); p.goal = dict(top=dict(S=0, L=0), dwn=dict(a=0, b=0, c=0)); p.choice = dict(top=0, dwn=0, glv=0); same = dict(a='a', b='a', c='a')
+            p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top'), legs_like=dict(top=dict(a='a', b='a', c='c') if dress else same, dwn=dict(a='a', b='b', c='c'), glv=same)); p.shape_list = (p.shape(),); p._list_shapes()
+            p.base = {f: {'top:0': 0, 'dwn:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)]; p.pos = 1; p.cache, p.exam, p.looks = {}, {}, {}; return p
+        p = project(False); self.assertEqual(p.shape_list, ('S / a', 'L / a', 'S / b', 'S / c')); self.assertEqual(p.shown_legs(), ('a', 'b', 'c')); self.assertEqual(p.home('dwn:0', p.shape('L', 'b')), 'S / b'); self.assertEqual(p.home('glv:0', p.shape('L', 'b')), 'S / a')
+        with patch('crossweave.project.tools.apply_edit', lambda T, f, X, o: {k: f for k in X}):
+            self.assertEqual(p.state(p.shape('L', 'b')), {'top:0': 'L / a', 'dwn:0': 'S / b', 'glv:0': 'S / a'})
+            p = project(True); self.assertEqual(p.shape_list, ('S / a', 'L / a', 'S / b', 'S / c', 'L / c')); self.assertEqual(p.state(p.shape('L', 'c')), {'top:0': 'L / c', 'dwn:0': 'S / c', 'glv:0': 'S / a'})
+            self.assertEqual(p.state(p.shape('L', 'b'))['top:0'], 'L / a')       # legs so close that the dress is the same
+        self.assertEqual(Shape('S'), 'S'); self.assertIsNone(Shape('S').legs)
+
+    def test_menus_for_the_legs(self):
+        """One menu for the chest and one for the legs; a single menu of pairs as soon as a garment depends on both."""
+        f = self.d / 'm.pmp'; pieces = ('top', 'dwn', 'glv')
+        with ZipFile(f, 'w') as z:
+            z.writestr('meta.json', json.dumps(dict(Name='M', FileVersion=4, Groups=[dict(Name=p, Type='Single', Options=[dict(Name='A', Files={MODEL.format(p): p + '.mdl'})]) for p in pieces]))); [z.writestr(p + '.mdl', p) for p in pieces]
+        def menus(name, top):
+            out = self.d / f'{name}.pmp'; dwn = {Shape(None, 'x/1'): b'dx', Shape(None, 'y'): b'dy'}; Pack(f).write_data(out, dict.fromkeys(pieces, 0), dict(top=top, dwn=dwn, glv={Shape('S'): b'g'}), '1')
+            with ZipFile(out) as z:
+                self.assertEqual(len(set(z.namelist())), len(z.namelist())); base = json.loads(z.read('default_mod.json')); r = {}
+                for n in sorted(z.namelist()):
+                    if n.startswith('group_'): g = json.loads(z.read(n)); r[g['Name']] = {o['Name']: ''.join(z.read(v.replace('\\', '/')).decode() for _, v in sorted(o['Files'].items())) for o in g['Options']}
+                return r, [z.read(v.replace('\\', '/')) for v in base['Files'].values()]
+        r, base = menus('two', {Shape('S'): b's', Shape('L'): b'l'}); self.assertEqual(sorted(map(sorted, r.values())), [['L', 'S'], ['x/1', 'y']]); self.assertEqual(base, [b'g'])
+        r, base = menus('one', {Shape(c, l): (c + l[0]).encode() for c in 'SL' for l in ('x/1', 'y')}); (g,) = r.values(); self.assertEqual(g, {f'{c} / {l}': f'd{l[0]}{c}{l[0]}' for c in 'SL' for l in ('x/1', 'y')}); self.assertEqual(base, [b'g'])
+        r, _ = menus('legs', {Shape('S'): b's'}); self.assertEqual([list(g) for g in r.values()], [['x/1', 'y']])
 
     def test_pack_inside_zip(self):
         with ZipFile(self.d / 'all.zip', 'w') as z:
@@ -152,15 +182,15 @@ class Checks(unittest.TestCase):
         n = 21; x = np.linspace(-.05, .05, n); P = np.array([(a, b + .6, 0.) for a in x for b in x]); i = lambda a, b: a * n + b; F = np.array([t for a in range(n - 1) for b in range(n - 1) for t in ((i(a, b), i(a + 1, b), i(a + 1, b + 1)), (i(a, b), i(a + 1, b + 1), i(a, b + 1)))]); S = SimpleNamespace(signed_distance=lambda x, *a: (np.full(len(x), -.004), np.full(len(x), .004), np.zeros(len(x), int)))
         def part(id, Q, names=()): return SimpleNamespace(id=id, T=F, Y=Q, G=np.ones((len(P), 1)), area=np.full(len(F), .01 / len(F)), fabric=geo.Fabric(Q, F), rigid=np.zeros(9, bool), place='top', ms=[SimpleNamespace(tris=F, subs=[(0, len(F), names)])])
         a, b = part('a', P), part('b', (P - [0, .6, 0]) * [5, 5, 1] + [0, .6, .01], ('atr_tv_a',)); N = len(P); T = SimpleNamespace(target=lambda s: (None, S), tr=dict(a=slice(0, N), b=slice(N, 2 * N)), J=dict(Middy=np.tile(np.eye(3), (2 * N, 1, 1))), e=np.r_[np.full(N, -.001), np.full(N, .001)], part_list=[a, b], src_view=dict(P=P - [0, 0, .01], T=F), trims=[], pid=np.repeat([0, 1], N), Y=np.concatenate([a.Y, b.Y]), T=np.concatenate([F, F + N]))
-        t = toggles.Toggle('Top', 'Jacket', True); t.masks['top'] = 1; T.co = dict(i=np.zeros(0, int), pj=np.zeros(0, int), I=np.zeros((0, 3), int)); X = dict(a=a.Y, b=b.Y); q = Project.__new__(Project); q.T = T; q.shape_list = ('Middy',); q.base = dict(Middy=X); q.edits = []; q.pos = 0; q.cache, q.exam, q.looks = {}, {}, {}
-        view = lambda: toggles.shown(T.part_list, [t], dict(top=0)); kinds = lambda s: [(z.problem_kind, z.component) for z in q.look('Middy', s)]
+        t = toggles.Toggle('Top', 'Jacket', True); t.masks['top'] = 1; T.co = dict(i=np.zeros(0, int), pj=np.zeros(0, int), I=np.zeros((0, 3), int)); X = dict(a=a.Y, b=b.Y); q = Project.__new__(Project); q.T = T; T.follows_chest = lambda i: True; T.legs_like = {}; q.shape_list = (Shape('Middy'),); q.base = dict(Middy=X); q.edits = []; q.pos = 0; q.cache, q.exam, q.looks = {}, {}, {}
+        view = lambda: toggles.shown(T.part_list, [t], dict(top=0)); kinds = lambda s: [(z.problem_kind, z.component) for z in q.look(q.shape_list[0], s)]
         with patch.object(checks, 'crossings', lambda T, Q: (np.zeros(0, bool), T.co)):
-            self.assertIsNone(view()); self.assertEqual(kinds(view()), [('skin', 'b')]); score = q.check('Middy')[1]; t.on = False; self.assertIsNone(q.known('Middy', view())); self.assertEqual(kinds(view()), [('check', 'a')]); self.assertIsNotNone(q.known('Middy', view())); self.assertEqual(kinds(None), [('skin', 'b')]); q.exam.clear(); self.assertEqual(q.check('Middy')[1], score); t.on = True; self.assertEqual(kinds(view()), [('skin', 'b')])
+            self.assertIsNone(view()); self.assertEqual(kinds(view()), [('skin', 'b')]); score = q.check(q.shape_list[0])[1]; t.on = False; self.assertIsNone(q.known(q.shape_list[0], view())); self.assertEqual(kinds(view()), [('check', 'a')]); self.assertIsNotNone(q.known(q.shape_list[0], view())); self.assertEqual(kinds(None), [('skin', 'b')]); q.exam.clear(); self.assertEqual(q.check(q.shape_list[0])[1], score); t.on = True; self.assertEqual(kinds(view()), [('skin', 'b')])
 
     def test_setting_suits_every_shape(self):
         """A softer fabric that removes the fold of one shape is refused if it damages another one, and everything goes back as it was."""
         def choose(scores):
-            q = Project.__new__(Project); q.say = lambda m: None; q.shape_list = ('Middy', 'Vanilla', 'Shini'); q.setting = [1., 1.]; q.auto = []; q.T = SimpleNamespace(per_shape={'top'}, J={})
+            q = Project.__new__(Project); q.say = lambda m: None; q.shape_list = tuple(map(Shape, ('Middy', 'Vanilla', 'Shini'))); q.setting = [1., 1.]; q.auto = []; q.T = SimpleNamespace(per_shape={'top'}, legs_like={}, J={})
             def reshape(f, first): q.T.J[f] = (f, q.setting[0]); return f, q.setting[0]
             q._reshape = reshape; q.base = {f: reshape(f, 'Middy') for f in q.shape_list}
             with patch('crossweave.project.checks.analyse', lambda T, f, X: ([SimpleNamespace(problem_kind='fold')] if scores[X][1] else [], scores[X][0])): q._choose_setting()
@@ -207,8 +237,8 @@ class Checks(unittest.TestCase):
 
     def kept_project(self, mark='1'):
         from crossweave import project
-        mod = self.d / 'mod.pmp'; mod.exists() or mod.write_bytes(b'mod'); q = project.Project.__new__(project.Project); part = SimpleNamespace(id='top:0', Y=np.zeros((3, 3))); q.pack_path = mod; q.pack = SimpleNamespace(internal=None); q.choice = dict(top=0); q.prints = {}; q.shape_list = ('Medium',); q.setting = [1., 1.]
-        e = lambda p: dict(hash=p + mark); q.goal = dict(top=dict(Medium=e('top')), dwn=e('dwn'), glv=e('glv'), sho=e('sho'))
+        mod = self.d / 'mod.pmp'; mod.exists() or mod.write_bytes(b'mod'); q = project.Project.__new__(project.Project); part = SimpleNamespace(id='top:0', Y=np.zeros((3, 3))); q.pack_path = mod; q.pack = SimpleNamespace(internal=None); q.choice = dict(top=0); q.prints = {}; q.shape_list = (Shape('Medium'),); q.setting = [1., 1.]
+        e = lambda p: dict(hash=p + mark); q.goal = dict(top=dict(Medium=e('top')), dwn=dict(A=e('dwn')), glv=e('glv'), sho=e('sho'))
         q.T = SimpleNamespace(bodies=dict(top=dict(hash='source')), part_list=[part], Y=part.Y, J=dict(Medium=np.zeros((3, 3, 3)))); q.base = dict(Medium={'top:0': np.ones((3, 3))}); q.edits = [dict(tool='smooth_out')]; q.auto = ['x']; return q
 
     def test_kept_results(self):

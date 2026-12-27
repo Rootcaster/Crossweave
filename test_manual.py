@@ -103,4 +103,12 @@ class ManualTools(unittest.TestCase):
         self.assertFalse(w.convert_action.isEnabled())
         next(iter(w.c_shapes.values())).setChecked(True)
         self.assertTrue(w.convert_action.isEnabled())
+        self.assertEqual([t for t, c in w.c_legs.items() if c.isChecked()], ['Medium'])
+        w.c_legs['Large'].setChecked(True)
+        with patch.object(ui.project, 'goal_for', lambda family, chests, legs, **k: (chests, legs)):
+            self.assertEqual(w.goal(), (['Medium'], ['Medium', 'Large']))
+        self.assertEqual(kept['targets']['Rue+']['dwn'], ['Medium', 'Large'])
+        for box in w.c_legs.values():
+            box.setChecked(False)
+        self.assertFalse(w.convert_action.isEnabled())
         w.close()

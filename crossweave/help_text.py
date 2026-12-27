@@ -18,10 +18,10 @@ def guide():
         '<p>' + txt('The recommended choices are already made. You can simply click Convert.') + '</p>',
         '<h2>' + txt('After trying it in game') + '</h2>',
         '<p>' + txt('Did you see a problem in game? Go back to the home page and click <b>I saw a problem in game</b> next to your outfit. Everything resumes where you left off. The new pack gets another name: the old one is never replaced.') + '</p>',
-        '<p>' + txt('In Penumbra, choose the same chest size as your body.') + '</p>',
+        '<p>' + txt('In Penumbra, choose the same chest and legs as your body. A dress or a long coat depends on both: a single menu then lists the pairs.') + '</p>',
         '<p>' + txt('Crossweave starts from TBSE and arrives at the female body you choose. An outfit made for another male body close to TBSE (TBSE-X for example) can work too: its shape is read from the skin it contains, which is less precise.') + '</p>',
         '<h2>' + txt('Good to know') + '</h2>',
-        '<p>' + txt('You can always <b>Undo</b>. Your corrections apply to every chest size you chose. Crossweave never changes the original mod.') + '</p>',
+        '<p>' + txt('You can always <b>Undo</b>. Your corrections apply to every size you chose. Crossweave never changes the original mod.') + '</p>',
     ])
 
 

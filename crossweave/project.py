@@ -6,7 +6,7 @@ from zipfile import BadZipFile, ZipFile
 import numpy as np
 from . import config, checks, bodies, geo, mdl, opacity, outfit, tools, trims, toggles
 from .pack import Pack
-from .outfit import SKIN, Outfit
+from .outfit import SKIN, Outfit, Shape
 from .language import txt
 
 
@@ -20,9 +20,22 @@ def code_digest():
 
 class Project:
     def __init__(self, pack_path, choice=None, goal=None, say=lambda x: None, member=None):
-        self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); goal = goal or default_goal(); self.goal = goal; self.shape_list = tuple(goal['top']); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
+        self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); goal = goal or default_goal(); self.goal = goal; self.shape_list = tuple(self.shape(c) for c in goal['top']); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
         self.T = Outfit(self.pack, self.choice, goal, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam, self.looks = {}, {}; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
+
+    # ----- sizes. A shape is a chest with legs; each garment only gets the models it needs
+    def chests(self): return tuple(self.goal['top'])
+    def legs(self): return tuple(self.goal['dwn'])
+    def shape(self, chest=None, legs=None): l = self.legs(); return Shape(chest or self.chests()[0], (legs or l[0]) if len(l) > 1 else None)
+    def home(self, id, shape_name):
+        """The shape whose model this part takes: gloves are the same for everyone, trousers follow the legs, a dress follows both."""
+        f0 = self.shape_list[0]; pl = id.split(':')[0]; return Shape(shape_name.chest if self.T.follows_chest(id) else f0.chest, self.T.legs_like.get(pl, {}).get(shape_name.legs, f0.legs))
+    def _list_shapes(self):
+        """Shapes to compute, simplest first: every chest, every size of legs, then the pairs that a garment depending on both needs."""
+        l = self.legs(); f0 = self.shape(); every = [self.shape(c, g) for g in l for c in self.chests()]; need = {self.home(pl, f) for pl in self.choice for f in every} if len(l) > 1 else set()
+        self.shape_list = tuple(sorted([f for f in every if f.legs == f0.legs or f in need], key=lambda f: (f.legs != f0.legs) + (f.legs != f0.legs and f.chest != f0.chest)))
+    def shown_legs(self): return self.legs() if any(f.legs != self.shape_list[0].legs for f in self.shape_list) else self.legs()[:1]       # nothing to choose when no garment reaches the legs
 
     # ----- results kept on disk: opening an outfit again, or converting it again with the same choices, does not compute anything
     KEEP = 12
@@ -30,15 +43,17 @@ class Project:
     def _result_file(self, auto_fix):
         """The name holds everything the result depends on: program, mod, choices, bodies, shapes and setting. The language only matters for the sentences about the corrections."""
         path = Path(self.pack_path); files = [path] if path.is_file() else sorted(path.rglob('*.json')); mod = [(f.name, f.stat().st_size, f.stat().st_mtime_ns) for f in files]
-        used = [e['hash'] for e in (*self.T.bodies.values(), *self.goal['top'].values(), *(self.goal[p] for p in ('dwn', 'glv', 'sho')))]
-        key = [config.VERSION, code_digest(), mod, self.pack.internal, sorted(self.choice.items()), sorted(self.prints.items()), used, self.shape_list, self.setting, auto_fix and txt('Trying another fabric setting')]
+        used = [e['hash'] for e in (*self.T.bodies.values(), *pieces_of(self.goal))]
+        key = [config.VERSION, code_digest(), mod, self.pack.internal, sorted(self.choice.items()), sorted(self.prints.items()), used, self.chests(), self.legs(), self.setting, auto_fix and txt('Trying another fabric setting')]
         return config.DATA / 'results' / (hashlib.md5(json.dumps(key, default=str).encode()).hexdigest() + ('.json' if auto_fix else '.npz'))
 
     def _load_result(self, auto_fix):
         before = self.setting
         try:
             g = self._result_file(True) if auto_fix else None; d = json.loads(g.read_text(encoding='utf-8')) if auto_fix else dict(edits=[], setting=self.setting, auto=[]); edits, auto, self.setting = list(d['edits']), list(d['auto']), list(d['setting']); f = self._result_file(False)
-            with open(f, 'rb') as h, np.load(h) as z: base = {s: {p.id: z[f'{s} {p.id}'] for p in self.T.part_list} for s in self.shape_list}; J = {s: z[f'{s} J'] for s in self.shape_list}; seen = {p.id: z[f'seen {p.id}'] for p in self.T.part_list if f'seen {p.id}' in z}
+            with open(f, 'rb') as h, np.load(h) as z:
+                if len(self.legs()) > 1: self.T.legs_like = json.loads(str(z['legs like'])); self._list_shapes()
+                base = {s: {p.id: z[f'{s} {p.id}'] for p in self.T.part_list} for s in self.shape_list}; J = {s: z[f'{s} J'] for s in self.shape_list}; seen = {p.id: z[f'seen {p.id}'] for p in self.T.part_list if f'seen {p.id}' in z}
             if any(base[s][p.id].shape != p.Y.shape for s in base for p in self.T.part_list) or any(len(j) != len(self.T.Y) for j in J.values()): raise ValueError
         except (OSError, ValueError, KeyError, TypeError, EOFError, BadZipFile, zlib.error): self.setting = before; return False
         self.base = base; self.T.J.update(J); self.T.__dict__.setdefault('seen', {}).update(seen); self.edits = edits; self.pos = len(edits); self.auto = auto; self.cache = {}; self.exam, self.looks = {}, {}
@@ -50,7 +65,7 @@ class Project:
     def _save_result(self, start):
         """Positions before the edits, which opening a saved outfit needs too; and, beside, the setting that was kept. start: setting before the conversion (None: the setting was not chosen)."""
         try:
-            f = self._result_file(False); f.parent.mkdir(parents=True, exist_ok=True); arrays = {f'{s} J': self.T.J[s] if s in self.T.J else self.T.J[self.shape_list[0]] for s in self.shape_list} | {f'{s} {i}': x for s, l in self.base.items() for i, x in l.items()} | {f'seen {i}': x for i, x in self.T.__dict__.get('seen', {}).items()}; config.write_whole(f, lambda o: np.savez(o, **arrays))
+            f = self._result_file(False); f.parent.mkdir(parents=True, exist_ok=True); arrays = {f'{s} J': self.T.J[s] if s in self.T.J else self.T.J[self.shape_list[0]] for s in self.shape_list} | {f'{s} {i}': x for s, l in self.base.items() for i, x in l.items()} | {f'seen {i}': x for i, x in self.T.__dict__.get('seen', {}).items()} | ({'legs like': json.dumps(self.T.legs_like)} if len(self.legs()) > 1 else {}); config.write_whole(f, lambda o: np.savez(o, **arrays))
             if start is not None:
                 d = json.dumps(dict(edits=self.edits, setting=self.setting, auto=self.auto, positions=f.name)).encode(); end, self.setting = self.setting, start
                 try: g = self._result_file(True)
@@ -63,12 +78,15 @@ class Project:
 
     # ----- conversion
     def _reshape(self, shape_name, first):
-        a, m = self.setting; fixes = None if shape_name == first else {i: x for i, x in self.base[first].items() if not self.T.follows_chest(i)}
-        return self.T.adjust(shape_name, a, m, fixes) if shape_name == first or self.T.per_shape else {k: v.copy() for k, v in self.base[first].items()}
+        a, m = self.setting
+        if shape_name == first: return self.T.adjust(shape_name, a, m)
+        home = {i: self.home(i, shape_name) for i in self.base[first]}; fixes = {i: self.base[h][i] for i, h in home.items() if h != shape_name}
+        return self.T.adjust(shape_name, a, m, fixes) if len(fixes) < len(home) else {i: x.copy() for i, x in fixes.items()}
 
     def convert_all(self, auto_fix=True, progress=lambda share: None):
         if self._load_result(auto_fix): return self
         start = list(self.setting) if auto_fix else None
+        if len(self.legs()) > 1: self.say(txt('Comparing the sizes of legs')); self.T.compare_legs([self.shape(legs=l) for l in self.legs()]); self._list_shapes()
         f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=f0)); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.exam, self.looks = {}, {}; self.auto = []
         for f in self.shape_list[1:]: self.say(txt('Fitting to the {shape_name} body', shape_name=f)); self.T.field(f); self.T.target(f)
         progress(.3); self._other_shapes(); progress(.5)
@@ -76,12 +94,13 @@ class Project:
         self._save_result(start); return self
 
     def _other_shapes(self):
-        f0, *l = self.shape_list
-        with ThreadPoolExecutor(2) as run: self.base.update(zip(l, run.map(lambda f: self._reshape(f, f0), l)))
+        f0, *l = self.shape_list; simple = [f for f in l if f0.chest == f.chest or f0.legs == f.legs]
+        with ThreadPoolExecutor(2) as run:
+            for step in (simple, [f for f in l if f not in simple]): self.base.update(zip(step, run.map(lambda f: self._reshape(f, f0), step)))       # the pairs start from the garments of the others
 
     def _choose_setting(self):
         """Try other softness settings if the fabric folds on a shape; keep one only if it is clearly better, and worse on none of them."""
-        f0 = self.shape_list[0]; shapes = self.shape_list if self.T.per_shape else (f0,); deadline = time.time() + 30; look = lambda f: checks.analyse(self.T, f, self.base[f]); folds = lambda r: any(x.problem_kind == 'fold' for x in r[0]); now = {f: look(f) for f in shapes}
+        f0 = self.shape_list[0]; shapes = self.shape_list if self.T.per_shape or self.T.legs_like else (f0,); deadline = time.time() + 30; look = lambda f: checks.analyse(self.T, f, self.base[f]); folds = lambda r: any(x.problem_kind == 'fold' for x in r[0]); now = {f: look(f) for f in shapes}
         if not any(map(folds, now.values())): return
         for r in ([1.8, 1.], [.4, 1.]):
             if time.time() > deadline: break
@@ -93,14 +112,16 @@ class Project:
 
     # ----- history
     def state(self, shape_name=None, pos=None):
-        """Positions after the first edits. Legs, gloves and shoes exist only once in the pack: every shape shows those of the first one."""
-        f = shape_name or self.shape_list[0]; f0 = self.shape_list[0]; n = self.pos if pos is None else pos
+        """Positions after the first edits. The pack holds one model per garment and size it depends on: every shape shows those very models."""
+        f = shape_name or self.shape_list[0]; n = self.pos if pos is None else pos
         if (f, n) in self.cache: return self.cache[f, n]
-        k = max((j for g, j in self.cache if g == f and j < n), default=0); X = self.cache.get((f, k), self.base[f])
+        home = {i: self.home(i, f) for i in self.base[self.shape_list[0]]}; others = {h for h in home.values() if h != f}
+        def put_back(X, j): S = {h: self.state(h, j) for h in others}; return {i: X[i] if h == f else S[h][i] for i, h in home.items()}
+        if f not in home.values(): k = n; X = None       # nothing of its own: made of the garments of the others
+        else: k = max((j for g, j in self.cache if g == f and j < n), default=0); X = self.cache.get((f, k), self.base.get(f))
         for j in range(k, n + 1):
             if j > k: X = tools.apply_edit(self.T, f, X, self.edits[j - 1])
-            if f != f0: S = self.state(f0, j); X = {i: x if self.T.follows_chest(i) else S[i] for i, x in X.items()}
-            self.cache[f, j] = X
+            X = put_back(X, j); self.cache[f, j] = X
             for q in [q for q in self.cache if q[0] == f and q[1] < j - 12]: del self.cache[q]
         return X
     def _forget(self):
@@ -157,24 +178,29 @@ class Project:
     def export_pack(self, dest):
         M = {}
         for pl in self.choice:
-            fs = self.shape_list if pl in self.T.per_shape else self.shape_list[:1]; M[pl] = {f: model(self, pl, f) for f in fs}
+            made = {}; M[pl] = {}
+            for f in (self.shape(c, l) for c in self.chests() for l in self.legs()):
+                h = self.home(pl, f); chest = f.chest if len(self.chests()) > 1 and self.T.follows_chest(pl) else None; legs = f.legs if len(set(self.T.legs_like.get(pl, {}).values())) > 1 else None
+                if h not in made: made[h] = model(self, pl, h)
+                M[pl][Shape(self.chests()[0] if chest is legs is None else chest, legs)] = made[h]
         n = [tools.describe(o, self.part_names) for o in self.edits[:self.pos]]; r = self.pack.write_data(dest, self.choice, M, config.VERSION, self.body_name(), txt('Base: {base}', base=self.T.base_name) + '\n' + txt('Variants: {items_list}', items_list=', '.join(self.pack.options[p][i]['title'] for p, i in self.choice.items())) + ('\n' + txt('Adjustments: {items_list}', items_list='; '.join(n)) if n else ''))
         self.exports.append(str(Path(r).absolute())); return r
 
 
 def goal_for(family, chests=None, dwn=None, glv=None, sho=None, cat=None):
-    """Target body: a family, then its pieces by title. chests: list of titles (the usual one if absent)."""
-    cat = cat or bodies.Catalogue()
+    """Target body: a family, then its pieces by title. chests, dwn: lists of titles (the usual one if absent)."""
+    cat = cat or bodies.Catalogue(); dwn = [dwn] if isinstance(dwn, str) else dwn
     if family not in cat.families(): raise ValueError(txt('This body is not installed: {name}', name=family))
     def find(place, title):
         if not title: return cat.usual(place, family, chest=(chests or [''])[0] if place != 'top' else '')
         l = cat.offers(place, family); e = next((e for e in l if e['title'].lower() == title.lower()), None)
         if e is None: raise ValueError(txt('“{name}” does not exist. Choices: {items_list}', name=title, items_list=', '.join(e['title'] for e in l)))
         return e
-    return dict(top={e['title']: e for e in (find('top', t) for t in chests or [None])}, dwn=find('dwn', dwn), glv=find('glv', glv), sho=find('sho', sho))
+    return dict(top={e['title']: e for e in (find('top', t) for t in chests or [None])}, dwn={e['title']: e for e in (find('dwn', t) for t in dwn or [None])}, glv=find('glv', glv), sho=find('sho', sho))
 def default_goal():
     c = bodies.Catalogue(); return goal_for(c.families()[0], cat=c)
-def goal_names(goal): short = lambda e: [e['hash'], e['family'], e['title']]; return dict(top={k: short(e) for k, e in goal['top'].items()}, **{p: short(goal[p]) for p in ('dwn', 'glv', 'sho')})
+def pieces_of(goal): return *goal['top'].values(), *goal['dwn'].values(), goal['glv'], goal['sho']
+def goal_names(goal): short = lambda e: [e['hash'], e['family'], e['title']]; return {p: {k: short(e) for k, e in goal[p].items()} for p in ('top', 'dwn')} | {p: short(goal[p]) for p in ('glv', 'sho')}
 def goal_from(d):
     """The same target as in a saved outfit, even if the bodies were read again since."""
     c = bodies.Catalogue()
@@ -182,7 +208,8 @@ def goal_from(d):
         l = c.targets(place); e = next((e for e in c.f if e['place'] == place and e['hash'] == k[0]), None) or next((e for e in l if [e['family'], e['title']] == k[1:]), None)
         if e is None: raise ValueError(txt('This body is not installed: {name}', name=f'{k[1]} {k[2]}'))
         return e
-    return dict(top={n: find('top', k) for n, k in d['top'].items()}, **{p: find(p, d[p]) for p in ('dwn', 'glv', 'sho')})
+    legs = d['dwn'] if isinstance(d['dwn'], dict) else {d['dwn'][2]: d['dwn']}       # outfits saved when there was only one size of legs
+    return dict(top={n: find('top', k) for n, k in d['top'].items()}, dwn={n: find('dwn', k) for n, k in legs.items()}, **{p: find(p, d[p]) for p in ('glv', 'sho')})
 
 
 def created_packs(d):
@@ -261,7 +288,7 @@ def _material_available(s, mat):
     """Does the pack, or one of the pieces of the new body, bring this material?"""
     n = mat.split('/')[-1].lower(); T = s.T
     if any(x.split('/')[-1] == n for x in s.pack.provided_paths('.mtrl')): return True
-    if not hasattr(T, 'known_materials'): T.known_materials = {m.mat.split('/')[-1].lower() for e in (*T.goal['top'].values(), *(T.goal[p] for p in ('dwn', 'glv', 'sho'))) for m in mdl.read(T.cat.raw_model(e))[0]}
+    if not hasattr(T, 'known_materials'): T.known_materials = {m.mat.split('/')[-1].lower() for e in pieces_of(T.goal) for m in mdl.read(T.cat.raw_model(e))[0]}
     return n in T.known_materials
 
 

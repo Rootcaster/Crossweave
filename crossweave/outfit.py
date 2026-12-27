@@ -14,6 +14,11 @@ ORDER = 12, .006, .03       # last ordering of the layers: rounds, longest push 
 WORTH = 2e-5       # a push has to mend at least this much fabric (m2)
 
 
+class Shape(str):
+    """A size of chest and a size of legs. Reads like the chest alone when the outfit has only one size of legs, and like the legs alone for a model that does not depend on the chest."""
+    def __new__(c, chest, legs=None): s = str.__new__(c, ' / '.join(x for x in (chest, legs) if x is not None)); s.chest, s.legs = chest, legs; return s
+
+
 class Part:
     def __init__(self, id, place, mat, mesh_list):
         self.id, self.place, self.mat, self.ms = id, place, mat, mesh_list; n = 0; T = []; self.starts = []
@@ -79,12 +84,12 @@ class Outfit:
         self.flat = flat
         self.base_name = ', '.join(dict.fromkeys(txt('unknown body') if pl in self.learned else n for pl, n, _ in notes)) or txt('{body} (assumed)', body=family or cat.families()[0]); say(txt('Body recognised: {bodies}', bodies=self.base_name)); self.pieces = src
         self.src = bodies.merge(src); self.src_view = bodies.merge([self.skins[pl] if pl in self.choice else c for c, pl in zip(src, PLACES) if not (pl in self.choice and self.skins.get(pl) is None)] or src)       # displayed as the original: the skin of the mod itself, the reference body would poke through its fabric
-        self.Ssrc = geo.Surface(self.src['P'], self.src['T'], bodies.neighbour_regions(bodies.regions(self.src['W'], self.src['bone_names']))); self.placeholders = {}; self.targets = {}; self.goals = {}; self.J = {}; self.say = say; self.tick = getattr(say, 'tick', lambda: None)       # tick: lets the user cancel
+        self.Ssrc = geo.Surface(self.src['P'], self.src['T'], bodies.neighbour_regions(bodies.regions(self.src['W'], self.src['bone_names']))); self.placeholders = {}; self.targets = {}; self.goals = {}; self.J = {}; self.legs_like = {}; self.say = say; self.tick = getattr(say, 'tick', lambda: None)       # tick: lets the user cancel
         self.Y = np.concatenate([p.Y for p in self.part_list]); self.tr = {}; n = 0
         for p in self.part_list: self.tr[p.id] = slice(n, n + len(p.Y)); n += len(p.Y)
         self.G = np.concatenate([p.G for p in self.part_list]); self.e, self.d, j = self.Ssrc.signed_distance(self.Y, lambda a, b: (self.G[a] * self.Ssrc.G[b]).sum(1) > .15)
         glove = np.concatenate([np.full(len(p.Y), p.place == 'glv') for p in self.part_list]); self.facing = glove & (j >= 0) & ((np.concatenate([p.N for p in self.part_list]) * self.Ssrc.N[np.maximum(j, 0)]).sum(1) > .3)       # outer side of a glove
-        self.keeps_skin = len({x['layout'] for x in (*ks, *self.pieces, *self.goal_pieces(next(iter(goal['top']))))}) == 1       # the skin made by the author can be moved to the new body when all share one texture layout; otherwise the skin of the new body replaces it
+        self.keeps_skin = len({x['layout'] for x in (*ks, *self.pieces, *self.goal_pieces(self.first_shape()))}) == 1       # the skin made by the author can be moved to the new body when all share one texture layout; otherwise the skin of the new body replaces it
         if not self.keeps_skin: self._mod_skin()
         self._order_layers()
 
@@ -111,7 +116,7 @@ class Outfit:
 
     def _arched(self, p, pose): return {k: v for k, v in p.items() if k[0] != '_'} | dict(P=bodies.pose_foot(p, pose, p['P']))
 
-    def piece(self, place, shape_name): return self.goal['top'][shape_name] if place == 'top' else self.goal[place]
+    def piece(self, place, shape_name): return self.goal['top'][shape_name.chest] if place == 'top' else self.goal['dwn'][shape_name.legs or next(iter(self.goal['dwn']))] if place == 'dwn' else self.goal[place]
 
     def goal_pieces(self, shape_name):
         """The four pieces of the target body, with the foot arched as in the mod."""
@@ -145,7 +150,28 @@ class Outfit:
         if k not in self.goals: self.goals[k] = bodies.merge(self.goal_pieces(shape_name))
         return self.goals[k]
 
+    def first_shape(self): return Shape(next(iter(self.goal['top'])), next(iter(self.goal['dwn'])) if len(self.goal['dwn']) > 1 else None)
     def follows_chest(self, id): return id.split(':')[0] in self.per_shape
+
+    MOVED = .002, .005       # a garment needs its own model for other legs when more than this share of it moves by more than this distance
+    def compare_legs(self, shapes):
+        """For each place, the first size of legs that gives the same model. shapes: one per size of legs, with the same chest. A short top fits every size, a coat or a dress does not."""
+        self.legs_like = {}
+        for pl in self.choice:
+            s = self.skins.get(pl); l = [(p.Y, p.G) for p in self.part_list if p.place == pl] + ([(s['P'], bodies.regions(s['W'], s['bone_names']))] if s is not None else [])
+            if pl == 'dwn' or self._carries_legs(pl) or not l: self.legs_like[pl] = {f.legs: f.legs for f in shapes}; continue
+            P, G = (np.concatenate(x) for x in zip(*l)); n = len(P) // 8000 + 1; P, G = P[::n], G[::n]; seen = []; like = {}
+            for f in shapes:
+                self.tick(); x = self.field(f)(P, G); like[f.legs] = next((g for g, y in seen if (np.linalg.norm(x - y, axis=1) > self.MOVED[0]).mean() <= self.MOVED[1]), f.legs)
+                if like[f.legs] == f.legs: seen.append((f.legs, x))
+            self.legs_like[pl] = like
+        return self.legs_like
+
+    def _carries_legs(self, place):
+        """Does this garment bring the skin of the legs, as a dress does?"""
+        s = self.skins.get(place)
+        if s is None or 'dwn' in self.choice and not self.keeps_skin: return False
+        return bool((geo.Grid(s['P'], .02).closest(self.pieces[1]['P'][::7])[1] < .004).mean() >= .3)
     def component(self, id): return next(p for p in self.part_list if p.id == id)
 
     def _mod_skin(self):
@@ -394,7 +420,7 @@ class Outfit:
 
     def looseness_of(self):
         """How far each point hangs from the body. Computed again when the outfit was read back from the disk."""
-        if not hasattr(self, 'amp'): self._loose(self.field(next(iter(self.goal['top']))))
+        if not hasattr(self, 'amp'): self._loose(self.field(self.first_shape()))
         return self.amp
 
     def _muscles(self):

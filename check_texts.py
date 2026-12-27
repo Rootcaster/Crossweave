@@ -17,7 +17,7 @@ def used_texts():
                 for a in [*n.args, *[k.value for k in n.keywords if k.arg == 'help_text']]:
                     for c in ([a.body, a.orelse] if isinstance(a, ast.IfExp) else [a]):
                         if isinstance(c, ast.Constant) and isinstance(c.value, str) and (title == 'txt' or len(c.value) > 2): r.setdefault(c.value, f.name)
-    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], list(tools.GROUPS), phrases.PHRASES, checks.SENTENCES.values(), pack.NAMES.values(), outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
+    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], list(tools.GROUPS), phrases.PHRASES, checks.SENTENCES.values(), pack.NAMES.values(), [x for v in pack.SIZES.values() for x in v], outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
     s = (Path(__file__).parent / 'crossweave/outfit.py').read_text(encoding='utf-8'); [r.setdefault(x, 'outfit') for x in ('Small details', 'Lower body', 'top', 'legs', 'hands', 'feet', 'Dress', 'Skirt', 'Panties')]
     [r.setdefault(x, 'interface') for x in ('Front', 'Back', 'Side', 'Other side', 'Left or right', 'Down or up', 'Back or front', 'Tilt forward or back', 'Turn around itself', 'Tilt sideways', 'Width', 'Height', 'Depth')]
     [r.setdefault(x, 'help_text') for x in ('A 3D studio for fitting, adjusting and exporting outfits.', 'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.', 'This alpha runs locally. Check the result in motion before using the exported outfit.', 'Open source · MIT license', 'Hands', 'Feet')]

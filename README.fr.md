@@ -46,7 +46,7 @@ Sans fenêtre :
 ```bash
 python -m crossweave --prepare --mods "path/to/penumbra mods" --game "path/to/FINAL FANTASY XIV"
 python -m crossweave --list-bodies
-python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,Large" --output "outfit Rue.pmp"
+python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,Large" --legs "Watermelon Crushers - A,Skull Crushers - A" --output "outfit Rue.pmp"
 ```
 
 </details>
@@ -55,9 +55,9 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Crossweave (les mods de Penumbra et le jeu), puis clique sur **Lire les corps**.
 2. **Ouvre un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod**, ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**. Les choix conseillés sont déjà faits.
-3. **Choisis le nouveau corps** et coche une ou plusieurs tailles de poitrine.
+3. **Choisis le nouveau corps** et coche une ou plusieurs tailles de poitrine et de jambes. Une robe ou un long manteau dépend des deux : Penumbra affiche alors un seul menu avec les combinaisons, et la conversion prend plus de temps.
 4. **Convertis.** L’original est à gauche, le résultat à droite.
-5. **Exporte le pack** et importe-le dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même taille de poitrine que la tenue.
+5. **Exporte le pack** et importe-le dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même poitrine et les mêmes jambes que la tenue.
 
 ## Retoucher la tenue
 

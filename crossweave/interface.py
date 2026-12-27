@@ -124,7 +124,7 @@ class MainWindow(QMainWindow):
     def cancel(self):
         self.b_cancel.setEnabled(False); self.l_det.setText(txt('Stopping…'))
         for t in self.jobs: t.cancelled = True
-    def set_busy(self, v): self.busy = v; self.c_shape.setEnabled(not v); self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.options.setEnabled(not v); self.advanced.setEnabled(not v); self.footer.setEnabled(not v)
+    def set_busy(self, v): self.busy = v; self.c_shape.setEnabled(not v); self.c_legs_shown.setEnabled(not v); self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.options.setEnabled(not v); self.advanced.setEnabled(not v); self.footer.setEnabled(not v)
     def show_error(self, m, d=''):
         b = QMessageBox(QMessageBox.Warning, 'Crossweave', m, parent=self)
         if d:
@@ -314,7 +314,7 @@ class MainWindow(QMainWindow):
             margin=22,gap=14))
         options.setObjectName('card')
         self.g_choices.setSpacing(14)
-        self.c_family = QComboBox(); self.c_family.activated.connect(lambda _: self.show_target(self.c_family.currentData())); self.g_target = QVBoxLayout(); self.g_target.setSpacing(10); self.c_shapes = {}; self.c_pieces = {}
+        self.c_family = QComboBox(); self.c_family.activated.connect(lambda _: self.show_target(self.c_family.currentData())); self.g_target = QVBoxLayout(); self.g_target.setSpacing(10); self.c_shapes = {}; self.c_legs = {}; self.c_pieces = {}
         t = QScrollArea(); t.setWidgetResizable(True); t.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); t.setWidget(page(self.g_target)); self.convert_action = make_button('Convert', self.convert_all, True)
         shapes = page(column(label(txt('02    /    NEW BODY'),'eyebrow'), self.c_family, t, self.convert_action, margin=22, gap=12))
         shapes.setObjectName('card')
@@ -325,35 +325,45 @@ class MainWindow(QMainWindow):
 
     def show_target(self, family, last=None):
         """Sizes of the chosen body. Only the pieces that this mod can carry are asked for."""
-        empty(self.g_target); cat = bodies.Catalogue(); last = last or (config.read_data().get('targets') or {}).get(family) or {}; self.c_shapes = {}; self.c_pieces = {}; self.c_family.setCurrentIndex(self.c_family.findData(family)); config.write_data(target_family=family)
-        chests = cat.offers('top', family); usual = cat.usual('top', family); on = [t for t in last.get('top', []) if any(e['title'] == t for e in chests)] or [usual['title']]
-        self.g_target.addWidget(label('<b>Chest</b>')); self.g_target.addWidget(label('Tick several sizes to choose between them in Penumbra.', 's'))
-        plain = [e for e in chests if 'yiggle' not in e['title'].lower() or e['title'] in on]; more = [e for e in chests if e not in plain]
-        def add(l):
-            for e in l:
-                c = QCheckBox(e['title'] if e['title'] not in ('-', '') else txt('Default')); c.setChecked(e['title'] in on); c.toggled.connect(self.check_shapes); c.toggled.connect(self.match_pieces); self.c_shapes[e['title']] = c; self.g_target.addWidget(c) if l is plain else box.layout().addWidget(c)
-        add(plain)
-        if more:       # same shapes with extra bones: folded away
-            box = page(column(gap=10)); box.layout().setContentsMargins(0, 0, 0, 0); box.hide(); b = make_button(txt('Versions with extra bones (Yiggle)')); b.setCheckable(True); b.toggled.connect(box.setVisible); self.g_target.addWidget(b); add(more); self.g_target.addWidget(box)
-        for pl, n in (('dwn', 'Legs'), ('glv', 'Hands'), ('sho', 'Feet')):
-            l = cat.offers(pl, family); u = last.get(pl) or cat.usual(pl, family, chest=on[0])['title']; c = QComboBox(); [c.addItem(e['title'] if e['title'] not in ('-', '') else txt('Default'), e['title']) for e in l]; c.setCurrentIndex(max(0, c.findData(u))); c.setMinimumWidth(100); c.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.c_pieces[pl] = c
+        empty(self.g_target); cat = bodies.Catalogue(); last = last or (config.read_data().get('targets') or {}).get(family) or {}; self.c_shapes = {}; self.c_legs = {}; self.c_pieces = {}; self.c_family.setCurrentIndex(self.c_family.findData(family)); config.write_data(target_family=family)
+        name = lambda e: e['title'] if e['title'] not in ('-', '') else txt('Default')
+        def sizes(offered, usual, saved, boxes, title, hint):
+            """One box per size: the ticked ones become choices in Penumbra."""
+            saved = [saved] if isinstance(saved, str) else saved or []; on = [t for t in saved if any(e['title'] == t for e in offered)] or [usual['title']]
+            if len(offered) > 1 or boxes is self.c_shapes: self.g_target.addWidget(label(f'<b>{txt(title)}</b>')); self.g_target.addWidget(hint)
+            plain = [e for e in offered if 'yiggle' not in e['title'].lower() or e['title'] in on]; more = [e for e in offered if e not in plain]
+            def add(l, to):
+                for e in l:
+                    c = QCheckBox(name(e)); c.setChecked(e['title'] in on); c.toggled.connect(self.check_shapes); boxes[e['title']] = c
+                    if boxes is self.c_shapes: c.toggled.connect(self.match_pieces)
+                    if len(offered) > 1 or boxes is self.c_shapes: to.addWidget(c)
+                    else: c.setParent(self); c.hide()
+            add(plain, self.g_target)
+            if more:       # same shapes with extra bones: folded away
+                box = page(column(gap=10)); box.layout().setContentsMargins(0, 0, 0, 0); box.hide(); b = make_button(txt('Versions with extra bones (Yiggle)')); b.setCheckable(True); b.toggled.connect(box.setVisible); self.g_target.addWidget(b); add(more, box.layout()); self.g_target.addWidget(box)
+            return on
+        chests = sizes(cat.offers('top', family), cat.usual('top', family), last.get('top'), self.c_shapes, 'Chest', label('Tick several sizes to choose between them in Penumbra.', 's'))
+        sizes(cat.offers('dwn', family), cat.usual('dwn', family, chest=chests[0]), last.get('dwn'), self.c_legs, 'Legs', label('Several sizes too, if you like. A dress or a long coat then gets one model per pair: the conversion takes longer.', 's'))
+        for pl, n in (('glv', 'Hands'), ('sho', 'Feet')):
+            l = cat.offers(pl, family); u = last.get(pl) or cat.usual(pl, family, chest=chests[0])['title']; c = QComboBox(); [c.addItem(name(e), e['title']) for e in l]; c.setCurrentIndex(max(0, c.findData(u))); c.setMinimumWidth(100); c.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.c_pieces[pl] = c
             if len(l) > 1: self.g_target.addWidget(label(f'<b>{txt(n)}</b>')); self.g_target.addWidget(c)
             else: c.setParent(self); c.hide()
         self.g_target.addStretch(1); self.check_shapes()
 
     def check_shapes(self, *_):
-        enabled = any(check.isChecked() for check in self.c_shapes.values())
-        self.convert_action.setEnabled(enabled)
+        self.convert_action.setEnabled(all(any(c.isChecked() for c in l.values()) for l in (self.c_shapes, self.c_legs)))
 
     def match_pieces(self, *_):
         """The legs, hands and feet follow the variant of the first ticked chest (LaRue, Yiggle)."""
-        chest = next((t for t, c in self.c_shapes.items() if c.isChecked()), None)
+        chests = [t for t, c in self.c_shapes.items() if c.isChecked()]; chest = next(iter(chests), None); l = [dict(title=t) for t in self.c_legs]
+        for t in [t for t, c in self.c_legs.items() if c.isChecked()] if chests else ():
+            if not any(bodies.twin(l, t, x) == t for x in chests): self.c_legs[t].setChecked(False); self.c_legs[bodies.twin(l, t, chest)].setChecked(True)
         for pl, c in self.c_pieces.items() if chest is not None else ():
             c.setCurrentIndex(max(0, c.findData(bodies.twin([dict(title=c.itemData(i)) for i in range(c.count())], c.currentData(), chest))))
 
     def goal(self):
-        family = self.c_family.currentData(); names = [f for f, c in self.c_shapes.items() if c.isChecked()]; rest = {p: c.currentData() for p, c in self.c_pieces.items()}
-        config.write_data(targets={**(config.read_data().get('targets') or {}), family: dict(top=names, **rest)}); return project.goal_for(family, names, **{p: t if any(e['title'] == t for e in bodies.Catalogue().offers(p, family)) else None for p, t in rest.items()})
+        family = self.c_family.currentData(); names = [f for f, c in self.c_shapes.items() if c.isChecked()]; legs = [t for t, c in self.c_legs.items() if c.isChecked()]; rest = {p: c.currentData() for p, c in self.c_pieces.items()}
+        config.write_data(targets={**(config.read_data().get('targets') or {}), family: dict(top=names, dwn=legs, **rest)}); return project.goal_for(family, names, legs, **{p: t if any(e['title'] == t for e in bodies.Catalogue().offers(p, family)) else None for p, t in rest.items()})
 
     def show_choices(self, p):
         self.pack = p; self.t_choices.setText(p.title); families = bodies.Catalogue().families(); self.c_family.clear(); [self.c_family.addItem(f, f) for f in families]; k = config.read_data().get('target_family'); self.show_target(k if k in families else families[0]); empty(self.g_choices); self.combos = {}; self.l_notice.setText('\n'.join(p.notice))
@@ -418,7 +428,8 @@ class MainWindow(QMainWindow):
     # ----- outfit
     def _build_outfit(self, w):
         self.cam = renderer.Camera((0, .80, 0), 1.85); self.v1, self.v2 = Viewer(txt('Original'), self.cam), Viewer(txt('Your outfit'), self.cam); [v.moved.connect(lambda: (self.v1.update(), self.v2.update())) for v in (self.v1, self.v2)]; self.v2.spot_clicked.connect(self.on_click); self.v2.pulled.connect(self.drag_fabric); self.v2.rubbed.connect(self.rub_fabric); self.stroke = None
-        self.l_info = label('', 'ok'); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); self.c_shape = QComboBox(); self.l_shape = label('Shape shown', folded=False); self.c_shape.currentTextChanged.connect(lambda f: self.p and f and self.refresh())
+        self.l_info = label('', 'ok'); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); self.c_shape, self.c_legs_shown = QComboBox(), QComboBox(); self.l_shape, self.l_legs = label('Chest', folded=False), label('Legs', folded=False)
+        for c in (self.c_shape, self.c_legs_shown): c.setToolTip(txt('Size shown')); c.setMaximumWidth(260); c.currentTextChanged.connect(lambda f: self.p and f and self.refresh())
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]
         self.pan = QVBoxLayout(); self.pan.setSpacing(10); self.panel = QScrollArea(); self.panel.setWidgetResizable(True); self.panel.setWidget(page(self.pan)); self.panel.setMinimumWidth(340); self.panel.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.b_undo, self.b_redo = make_button('Undo', self.undo), make_button('Redo', self.redo)
@@ -461,7 +472,7 @@ class MainWindow(QMainWindow):
         self.project_name = label('', 'eyebrow', False)
         self.project_name.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         self.footer = page(row(make_button(txt('‹  Library'), self.leave), self.mod_toggle, self.b_undo, self.b_redo, self.project_name,
-            self.l_shape,self.c_shape,make_button('Help',self.help_text),make_button(txt('Export PMP'),self.export_pack,True)))
+            self.l_shape,self.c_shape,self.l_legs,self.c_legs_shown,make_button('Help',self.help_text),make_button(txt('Export PMP'),self.export_pack,True)))
         self.footer.layout().setStretch(4,1)
         self.footer.layout().setContentsMargins(0,0,0,0)
         canvas = QSplitter(Qt.Horizontal)
@@ -535,7 +546,8 @@ class MainWindow(QMainWindow):
     def show_outfit(self, p, message=None):
         self.search.clear()
         self.panel.verticalScrollBar().setValue(0)
-        self.p = p; self.sel = None; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.switches, self.start_masks = toggles.read(p.pack, p.choice); self.v2.point = None; self.v2.brush = None; self.c_shape.blockSignals(True); self.c_shape.clear(); self.c_shape.addItems(menu_order(p.shape_list)); self.c_shape.setVisible(len(p.shape_list) > 1); self.l_shape.setVisible(len(p.shape_list) > 1); self.c_shape.blockSignals(False); self.setWindowTitle('Crossweave · ' + p.pack.title)
+        self.p = p; self.sel = None; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.switches, self.start_masks = toggles.read(p.pack, p.choice); self.v2.point = None; self.v2.brush = None; self.setWindowTitle('Crossweave · ' + p.pack.title)
+        for c, l, names in ((self.c_shape, self.l_shape, p.chests()), (self.c_legs_shown, self.l_legs, p.shown_legs())): c.blockSignals(True); c.clear(); c.addItems(menu_order(names)); c.setVisible(len(names) > 1); l.setVisible(len(names) > 1); c.blockSignals(False)
         self.project_name.setText(self.fontMetrics().elidedText(p.pack.title, Qt.ElideRight, 230))
         self.project_name.setToolTip(p.pack.title)
         self.build_visibility()
@@ -558,7 +570,7 @@ class MainWindow(QMainWindow):
         def failed(m, d): self.show_textures(False); self.show_error(m, d)
         if on and any(not hasattr(q, 'texture') for q in p.T.part_list): self.run_job(load, ready, failed=failed)
         else: ready(None)
-    def shape_name(self): return self.c_shape.currentText() or self.p.shape_list[0]
+    def shape_name(self): return self.p.shape(self.c_shape.currentText(), self.c_legs_shown.currentText())
     def turn(self, a): self.cam.yaw, self.cam.pitch, self.cam.cam_height = a, 0., 1.85; self.cam.centre = np.array([0, .80, 0]); self.v1.update(); self.v2.update()
     def leave(self):
         if hasattr(self, "timer"): self.timer.stop()

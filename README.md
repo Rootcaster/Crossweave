@@ -46,7 +46,7 @@ Without a window:
 ```bash
 python -m crossweave --prepare --mods "path/to/penumbra mods" --game "path/to/FINAL FANTASY XIV"
 python -m crossweave --list-bodies
-python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,Large" --output "outfit Rue.pmp"
+python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,Large" --legs "Watermelon Crushers - A,Skull Crushers - A" --output "outfit Rue.pmp"
 ```
 
 </details>
@@ -55,15 +55,15 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 1. **First start.** Check the two folders Crossweave found (Penumbra mods and the game), then click **Read the bodies**.
 2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**. The recommended choices are already made.
-3. **Choose the new body** and tick one or more chest sizes.
+3. **Choose the new body** and tick one or more sizes for the chest and for the legs. A dress or a long coat depends on both: Penumbra then shows a single menu with the pairs, and the conversion takes longer.
 4. **Convert.** The original is on the left, the result on the right.
-5. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest size must match the one of the outfit.
+5. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest and legs must match those of the outfit.
 
 ## Adjust the outfit
 
 **Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
 
-**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every chest size you chose.
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every size you chose.
 
 ## How it works
 
