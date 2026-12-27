@@ -1,4 +1,4 @@
-"""Project: conversion, automatic corrections, history, saving and export."""
+"""Project: conversion, history, saving and export."""
 import functools, hashlib, json, os, re, sys, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -48,7 +48,7 @@ class Project:
         return True
 
     def _save_result(self, start):
-        """Positions before the corrections, which opening a saved outfit needs too; and, beside, what the automatic corrections found. start: setting before the conversion (None: no automatic correction)."""
+        """Positions before the edits, which opening a saved outfit needs too; and, beside, the setting that was kept. start: setting before the conversion (None: the setting was not chosen)."""
         try:
             f = self._result_file(False); f.parent.mkdir(parents=True, exist_ok=True); arrays = {f'{s} J': self.T.J[s] if s in self.T.J else self.T.J[self.shape_list[0]] for s in self.shape_list} | {f'{s} {i}': x for s, l in self.base.items() for i, x in l.items()} | {f'seen {i}': x for i, x in self.T.__dict__.get('seen', {}).items()}; config.write_whole(f, lambda o: np.savez(o, **arrays))
             if start is not None:
@@ -72,7 +72,7 @@ class Project:
         f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=f0)); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.exam, self.looks = {}, {}; self.auto = []
         for f in self.shape_list[1:]: self.say(txt('Fitting to the {shape_name} body', shape_name=f)); self.T.field(f); self.T.target(f)
         progress(.3); self._other_shapes(); progress(.5)
-        if auto_fix: self._choose_setting(); progress(.7); self._fix()
+        if auto_fix: self._choose_setting(); progress(.9)
         self._save_result(start); return self
 
     def _other_shapes(self):
@@ -90,34 +90,6 @@ class Project:
                 self._other_shapes(); new.update({f: look(f) for f in shapes[1:]})
                 if all(new[f][1] < now[f][1] + .15 for f in shapes) and sum(v for _, v in new.values()) < .85 * sum(v for _, v in now.values()): now = new; self.auto = [txt('I picked the softness setting that gives the smoothest fabric.')]; continue
             self.setting, self.base, J = before; self.T.J.clear(); self.T.J.update(J)
-
-    def _fix(self):
-        """Targeted edits for the problems of every shape. An edit stays only if it helps without damaging any shape."""
-        self.say(txt('Checking every chest shape')); deadline = time.time() + 45; kinds = lambda r: {(x.problem_kind, x.component, x.other) for x in r[0]}; now = {f: self.check(f) for f in self.shape_list}; todo = {}       # beyond that, users fix what they see themselves
-        for f, (d, _) in now.items():
-            for x in d:
-                k = (x.problem_kind, x.component, x.other)
-                if k not in todo or x.amount > todo[k][1].amount: todo[k] = (f, x)
-        words = dict(skin='Skin was showing through', layer='Two garments were clipping', crumpled='The fabric was crumpled', fold='The fabric had a fold', ground='The hem went below the feet')
-        for f, x in sorted(todo.values(), key=lambda t: (-t[1].sure, -t[1].amount))[:10]:
-            for op in self._repairs(x):
-                if time.time() > deadline: return
-                self.T.tick(); self.add_edit(dict(op, auto=True)); after = {f: self.check(f)}       # worst shape first: most useless edits stop here
-                if after[f][1] < now[f][1] - .15:
-                    for g in self.shape_list: after[g] = self.check(g)
-                    if all(after[g][1] < now[g][1] + .15 and kinds(after[g]) <= kinds(now[g]) for g in after) and sum(after[g][1] - now[g][1] for g in after) < 0:
-                        now = after; t = txt('{problem} ({component}). This has been fixed or reduced.', problem=txt(words[x.problem_kind]), component=self.part_names[x.component]); self.auto += [t] * (t not in self.auto); break
-                self.undo(); self.edits.pop(); self._forget()
-
-    def _repairs(self, x):
-        """Edits to try for a problem, in order: whole part, then only around the spot."""
-        near = dict(centre=[x.component, x.vertex], reach=max(x.reach, .05)); ids = [x.component]
-        if x.problem_kind == 'skin': return [dict(tool='push_off', ids=ids, amount=1.2), dict(tool='push_off', ids=ids, amount=1.5, **near)]
-        if x.problem_kind == 'layer':
-            m = self.T; i = np.flatnonzero(x.mark > .5) + m.tr[x.component].start; e = m.co['ext'][np.isin(m.co['i'], i)].mean() > .5; a, b = (x.component, x.other) if e else (x.other, x.component); return [dict(tool='on_top', ids=[a], other=b, amount=1.)]
-        if x.problem_kind in ('crumpled', 'fold'): return [dict(tool='smooth_out', ids=ids, amount=20), dict(tool='smooth_out', ids=ids, amount=20, **near)]
-        if x.problem_kind in ('check', 'trim'): return []
-        return [dict(tool='lengthen', ids=ids, amount=-6)]
 
     # ----- history
     def state(self, shape_name=None, pos=None):

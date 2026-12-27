@@ -1,5 +1,7 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'Height': ('Hauteur', 'Höhe'),
+    'Depth': ('Profondeur', 'Tiefe'),
     'Borrowed from his closet': ('Emprunté à son placard', 'Aus seinem Schrank geliehen'),
     'He’s never getting it back': ('Il ne la remettra jamais', 'Das bekommt er nie wieder'),
     'Just one last alteration…': ('Encore une dernière retouche…', 'Nur noch eine letzte Änderung …'),
@@ -111,12 +113,6 @@ TEXTS = {
     'Fitting to the {shape_name} body': ('Ajustement au corps {shape_name}', 'Anpassung an den Körper {shape_name}'),
     'Trying another fabric setting': ('Je compare un autre réglage du tissu', 'Eine andere Stoffeinstellung wird verglichen'),
     'I picked the softness setting that gives the smoothest fabric.': ('J’ai choisi le réglage de souplesse qui donne le tissu le plus régulier.', 'Ich habe die Weichheit gewählt, die den gleichmäßigsten Stoff ergibt.'),
-    '{problem} ({component}). This has been fixed or reduced.': ('{problem} ({component}). C’est corrigé ou réduit.', '{problem} ({component}). Das wurde behoben oder verringert.'),
-    'Skin was showing through': ('La peau traversait', 'Haut kam durch den Stoff'),
-    'Two garments were clipping': ('Deux vêtements se traversaient', 'Zwei Kleidungsstücke durchdrangen sich'),
-    'The fabric was crumpled': ('Le tissu était froissé', 'Der Stoff war zerknittert'),
-    'The fabric had a fold': ('Le tissu faisait un pli', 'Der Stoff hatte eine Falte'),
-    'The hem went below the feet': ('Le bas passait sous les pieds', 'Der Saum reichte unter die Füße'),
     'Original': ('Original', 'Original'),
     'Your outfit': ('Ta tenue', 'Dein Outfit'),
     'Front': ('Face', 'Vorne'),
@@ -260,7 +256,6 @@ TEXTS = {
     'About': ('À propos', 'Über'),
     'This file no longer contains “{name}”.': ('Ce fichier ne contient plus « {name} ».', 'Diese Datei enthält „{name}“ nicht mehr.'),
     'The mod has changed since this conversion: “{variant}” is different. Convert it again from the home page.': ('Le mod a changé depuis cette conversion : « {variant} » est différent. Refais la conversion depuis l’accueil.', 'Die Mod hat sich seit dieser Umwandlung geändert: „{variant}“ ist anders. Wandle sie auf der Startseite neu um.'),
-    'Checking every chest shape': ('Vérification de chaque forme de poitrine', 'Jede Brustform wird geprüft'),
     'Cancel': ('Annuler', 'Abbrechen'),
     'Stopping…': ('Arrêt en cours…', 'Wird abgebrochen…'),
     'Crossweave will close as soon as this step is finished.': ('Crossweave se fermera dès que cette étape sera finie.', 'Crossweave schließt sich, sobald dieser Schritt fertig ist.'),
