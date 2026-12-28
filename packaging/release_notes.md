@@ -1,31 +1,31 @@
-# Patch notes · 0.1.0-alpha.11
+# Patch notes · 0.1.0-alpha.12
 
 ## English
 
 **Still an alpha: expect many bugs.** If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- **No more waiting after Apply.** The fabric changes at once and you can go on working. The skin follows a few seconds later: “The skin is being adjusted…” is shown below the 3D view in the meantime.
-- **Outfits you have already converted open at once** in the workshop, in the same way.
-- Until the skin is up to date, it may stick out of the fabric a little. If you make another change, it starts again with the latest one.
-- The conversion itself has not changed. Creating the pack still takes as long as before.
+- **“Corrections made” opens again.** After a conversion, or when you resumed an outfit, this button of the workshop did nothing. It shows the list of your corrections again.
+- **Opening a mod**: files ending in `.PMP` or `.ZIP`, in capitals, are now offered too.
+- **ZIP with several versions of a mod**: two versions with the same file name can now be told apart, their folder is shown.
+- The conversion itself has not changed: there is no need to convert your outfits again.
 
 ## Français
 
 **Toujours une alpha : attends-toi à beaucoup de bugs.** Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- **Plus d’attente après Appliquer.** Le tissu change tout de suite et tu peux continuer à travailler. La peau suit quelques secondes plus tard : « La peau s’ajuste… » s’affiche sous la vue 3D en attendant.
-- **Les tenues déjà converties s’ouvrent tout de suite** dans l’atelier, de la même façon.
-- Tant que la peau n’est pas à jour, elle peut dépasser un peu du tissu. Si tu fais une autre retouche, elle repart avec la dernière.
-- La conversion elle-même n’a pas changé. La création du pack prend toujours autant de temps.
+- **« Corrections faites » s’ouvre à nouveau.** Après une conversion, ou en reprenant une tenue, ce bouton de l’atelier ne faisait rien. Il affiche de nouveau la liste de tes corrections.
+- **Ouvrir un mod** : les fichiers qui finissent par `.PMP` ou `.ZIP`, en majuscules, sont maintenant proposés aussi.
+- **ZIP avec plusieurs versions d’un mod** : deux versions qui portent le même nom de fichier se distinguent maintenant, leur dossier est affiché.
+- La conversion elle-même n’a pas changé : inutile de convertir à nouveau tes tenues.
 
 ## Deutsch
 
 **Weiterhin eine Alpha: Rechne mit vielen Fehlern.** Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml).
 
-- **Kein Warten mehr nach Anwenden.** Der Stoff ändert sich sofort und du kannst weiterarbeiten. Die Haut folgt ein paar Sekunden später: Solange steht „Die Haut wird angepasst…“ unter der 3D-Ansicht.
-- **Bereits umgewandelte Outfits öffnen sich sofort** in der Werkstatt, auf dieselbe Weise.
-- Bis die Haut angepasst ist, kann sie ein wenig aus dem Stoff ragen. Bei einer weiteren Änderung beginnt sie mit der neuesten von vorn.
-- Die Umwandlung selbst hat sich nicht geändert. Das Erstellen des Pakets dauert so lange wie bisher.
+- **„Vorgenommene Korrekturen“ öffnet sich wieder.** Nach einer Umwandlung oder beim Fortsetzen eines Outfits tat dieser Knopf der Werkstatt nichts. Er zeigt wieder die Liste deiner Korrekturen.
+- **Mod öffnen**: Dateien mit der Endung `.PMP` oder `.ZIP` in Großbuchstaben werden jetzt ebenfalls angeboten.
+- **ZIP mit mehreren Versionen einer Mod**: Zwei Versionen mit gleichem Dateinamen lassen sich jetzt unterscheiden, ihr Ordner wird angezeigt.
+- Die Umwandlung selbst hat sich nicht geändert: Du musst deine Outfits nicht erneut umwandeln.
 
 ## Download · Téléchargement
 
