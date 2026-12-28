@@ -4,10 +4,12 @@
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**
 
+[Website](https://rootcaster.github.io/Crossweave/) · [Herunterladen](https://github.com/Rootcaster/Crossweave/releases)
+
 Crossweave verwandelt Final-Fantasy-XIV-Outfits **für Männer (TBSE) in Outfits für Frauen**: Tre+, Bibo+, YAB+, Rue+ oder LavaBod+. Es liest ein Penumbra-Paket (`.pmp`), passt die Kleidung an den gewählten Körper an und erstellt ein neues Paket. Blender oder 3D-Kenntnisse brauchst du nicht.
 
 > [!WARNING]
-> **Das ist eine Alpha mit vielen Fehlern.** Sieh dir das Ergebnis in Bewegung an, bevor du es benutzt.
+> **Noch in Entwicklung, mit vielen Fehlern.** Sieh dir das Ergebnis in Bewegung an, bevor du es benutzt.
 >
 > Wenn sich ein Outfit nicht oder schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml). Bitte den Link zur Mod-Seite, nicht die Datei.
 
@@ -63,7 +65,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 **Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 27 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 28 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
 
 ## So funktioniert es
 

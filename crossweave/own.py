@@ -5,7 +5,7 @@ LEG = .086, 0, .01; SHOULDER = .128, 1.345, -.014; ARM = .342, -.342, 0       # 
 ARMPITS = 1.26; WAIST = 1.04; WAIST_BLEND = .10       # heights: no straight fall above the first; a garment is lengthened below the second, gradually over the third
 SCALE = 1.       # size of a part compared with the original, when nothing can be measured
 TRIMS = .0006, .0014, .005       # belts and straps: smallest and largest gap above the fabric, largest move
-ZOOM = .10, 3.1       # height of the picture, closest and farthest
+ZOOM = .05, 9.       # height of the picture, closest and farthest
 TOOLS = {}; GROUPS = {}; BRUSHES = ()       # tools that only this program has, their group, and those that rub the fabric
 SHAPE_KEYS = False       # keep the spare vertices with which the game flattens a garment below another
 VIEW = .80, 1.85, 1.       # 3D views: height of the centre, height of the picture, size of the original body compared with the new one
@@ -25,7 +25,6 @@ SAY = dict(       # sentences of the window that are not the same in every progr
     textures='The real colours of the mod. The skin stays plain, and dyes are not shown.',
     start='Choose a part in the picture or the list, then select a tool.',
     created='<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest size as your body.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.',
-    version='Version {number} · Alpha {alpha}',
     bodies='Bodies',
     bodies_intro='Crossweave needs TBSE and at least one female body. To add one, download it from its page, then install it in Penumbra or add its file here.',
     bodies_hint='The bodies Crossweave knows, with a dot: ready or to download.',

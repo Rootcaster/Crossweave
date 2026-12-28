@@ -352,7 +352,47 @@ class Outfit:
         X = self._outward(X, S, movable, scale)
         X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
         X = self.press(X, movable)
+        X = self._chest_clearance(X, shape_name, movable)
         return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
+
+    def _chest_clearance(self, X, shape_name, movable):
+        """Lift the front layers together where the chest crosses a wide panel."""
+        tops = [p for p in self.part_list if p.place == 'top' and movable[self.tr[p.id].start]]
+        if not tops: return X
+        skin = self.target(shape_name)[0]['P']
+        def chest(x):
+            return (np.abs(x[:, 0]) < .16) & (x[:, 1] > 1.10) & (x[:, 1] < 1.35) & (x[:, 2] > .035)
+        Q = skin[chest(skin)]
+        if not len(Q): return X
+        faces = np.concatenate([X[self.tr[p.id]][p.T] for p in tops])
+        faces = faces[chest(faces.mean(1))]
+        if not len(faces): return X
+        # At each skin point find the frontmost panel, even between its vertices.
+        a, b, c = faces.transpose(1, 0, 2)
+        u, v = b - a, c - a
+        det = u[:, 0]*v[:, 1] - u[:, 1]*v[:, 0]
+        inv = np.divide(1., det, out=np.zeros_like(det), where=np.abs(det) > 1e-10)
+        depth = np.full(len(Q), -np.inf)
+        for k in np.array_split(np.arange(len(Q)), 1 + len(Q)*len(a)//250000):
+            x = Q[k, 0, None] - a[:, 0]
+            y = Q[k, 1, None] - a[:, 1]
+            r = (x*v[:, 1] - y*v[:, 0])*inv
+            s = (y*u[:, 0] - x*u[:, 1])*inv
+            inside = (inv != 0) & (r >= 0) & (s >= 0) & (r+s <= 1)
+            depth[k] = np.where(inside, a[:, 2]+r*u[:, 2]+s*v[:, 2], -np.inf).max(1)
+        gap = Q[:, 2] - depth
+        bad = (gap > .003) & (gap < .045)
+        if np.count_nonzero(bad & (gap > .012)) < 3: return X
+        # Move neighbouring panels and trim by the same smooth displacement.
+        X = X.copy()
+        panel = np.zeros(len(X), bool)
+        for p in tops: panel[self.tr[p.id]] = True
+        i = np.flatnonzero(panel & (X[:, 2] > 0) & (np.abs(X[:, 0]) < .28) & (X[:, 1] > .98) & (X[:, 1] < 1.47))
+        for k in np.array_split(i, 1 + len(i)*bad.sum()//250000):
+            d = geo.d2(X[k, :2], Q[bad, :2])
+            lift = ((gap[bad] + .004)*np.exp(-d/.004)).max(1)
+            X[k, 2] += np.maximum(0, lift - .0003) * np.clip(X[k, 2]/.06, 0, 1)
+        return X
 
     def _bridge(self, X, movable):
         """Fabric stretched from one side of the chest to the other must stay so on a larger chest, instead of moulding each side: the hollow in the middle never gets deeper than in the original."""

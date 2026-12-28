@@ -1,5 +1,5 @@
 """Quick checks without any body, mod or game file: history, packs inside a .zip, "None" options, other races, changed mods, sizes to compare, textures. Usage: python check_project.py"""
-import json, struct, tempfile, unittest
+import json, re, struct, tempfile, unittest
 import numpy as np
 from types import SimpleNamespace
 from pathlib import Path
@@ -19,6 +19,21 @@ def write_pack(f, name, none='-Omit-', default=None, reverse=False, medium=b'med
 
 
 class Checks(unittest.TestCase):
+    def test_chest_clearance(self):
+        # A convex patch of skin crosses the interior of a flat panel.
+        top = SimpleNamespace(place='top', id='top', T=np.array([[0,1,2]]))
+        skin = np.array([[0.,1.23,.12], [.002,1.23,.12], [-.002,1.23,.12]])
+        t = SimpleNamespace(part_list=[top], tr={'top':slice(0,3)}, target=lambda _: ({'P':skin}, None))
+        x = np.array([[-.02,1.21,.10], [.02,1.21,.10], [0.,1.25,.10]])
+        move = np.ones(3, bool)
+        adjusted = Outfit._chest_clearance(t, x, None, move)
+        self.assertGreater(adjusted[:,2].mean(), .12)
+        np.testing.assert_array_equal(adjusted[:,:2], x[:,:2])
+        np.testing.assert_array_equal(Outfit._chest_clearance(t, x, None, ~move), x)
+        np.testing.assert_array_equal(Outfit._chest_clearance(t, adjusted, None, move), adjusted)
+        skin[:,0] += .09  # An opening has no fabric in front of it.
+        np.testing.assert_array_equal(Outfit._chest_clearance(t, x, None, move), x)
+
     def setUp(self): t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name)
     def groups(self, pack, i, shapes=('Middy', 'Shini')):
         out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: s.encode() for s in shapes}), '1')
@@ -328,6 +343,12 @@ class Checks(unittest.TestCase):
         forget_packs(f, made[:1]); self.assertEqual(created_packs(json.loads(f.read_text())), made[1:]); a = forget(f); f.write_text('{}'); b = forget(f)
         self.assertFalse(f.exists()); self.assertTrue(a.exists() and b.exists() and a != b and source.exists() and all(m.exists() for m in made))
 
+    def test_enabled_option_wins(self):
+        """As in Penumbra: the chosen variant, then an enabled option, then what the mod always puts, then the options left aside."""
+        from crossweave import pictures
+        o = lambda **k: dict(Files=dict(k)); g = dict(Type='Single', DefaultSettings=1, Options=[o(a='off', b='off', c='off', d='off'), o(a='on', b='on')]); p = SimpleNamespace(options=dict(top=[dict(option=o(a='chosen'))]), problem=o(a='always', b='always', c='always'), groups=[g], part_names={n: n for n in ('off', 'on', 'chosen', 'always')})
+        self.assertEqual(pictures._files(p, 'top', 0), dict(a='chosen', b='on', c='always', d='off'))
+
     def test_textures(self):
         from crossweave import pictures, textures
         def tex(rgba): return struct.pack('<IIHHHH', 0, 0x1450, 2, 2, 1, 1) + bytes(12) + struct.pack('<13I', 80, *[0] * 12) + bytes([rgba[2], rgba[1], rgba[0], rgba[3]]) * 4
@@ -472,11 +493,13 @@ class Checks(unittest.TestCase):
         C = bodies.Catalogue.__new__(bodies.Catalogue); C.c = {}; C.f = [dict(file=str(k), place='top', family=f'body {k}', title='', naked=True, target=False, layout='bibo') for k in range(6)]
         with patch('crossweave.bodies._load', lambda f: body(int(f.stem))): e, gap = C.choose('top', body(3)); self.assertEqual((e['file'], gap), ('3', 0.)); C.read_data(e); self.assertLessEqual(len(C.c), 2)
 
-    def test_patch_notes_of_this_version(self):
-        """Every version comes with its own patch notes, in the three languages: GitHub shows them on the release page."""
-        from crossweave import config
-        s = (Path(__file__).parent / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}')
+    def test_notes_of_this_version(self):
+        """Every version has its patch notes in the three languages, shown by GitHub on its page, and its place in the changelog and in the application sheet."""
+        from crossweave import config, updates
+        d = Path(__file__).parent; s = (d / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}'); self.assertIsNotNone(updates.version_key(config.VERSION))
         for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+        self.assertIn(f'version="{config.VERSION.replace("-", "~")}"', (d / 'packaging' / 'io.github.rootcaster.Crossweave.metainfo.xml').read_text(encoding='utf-8'))
+        c = (d / 'CHANGELOG.md').read_text(encoding='utf-8'); self.assertEqual(re.findall(r'(?m)^## \[(\d[^]]*)\]', c)[0], config.VERSION); self.assertIn(f'\n[{config.VERSION}]: ', c)
 
 
 if __name__ == '__main__': unittest.main()

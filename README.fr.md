@@ -4,10 +4,12 @@
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
+[Site](https://rootcaster.github.io/Crossweave/) · [Télécharger](https://github.com/Rootcaster/Crossweave/releases)
+
 Crossweave transforme les tenues Final Fantasy XIV **pour hommes (TBSE) en tenues pour femmes** : Tre+, Bibo+, YAB+, Rue+ ou LavaBod+. Il lit un pack Penumbra (`.pmp`), ajuste les vêtements au corps que tu choisis et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
-> **C’est une alpha, avec beaucoup de bugs.** Regarde le résultat en mouvement avant de l’utiliser.
+> **Encore en développement, avec beaucoup de bugs.** Regarde le résultat en mouvement avant de l’utiliser.
 >
 > Si une tenue ne se convertit pas, ou se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml). Donne le lien de la page du mod, pas son fichier.
 
@@ -63,7 +65,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les tailles de poitrine choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 28 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les tailles de poitrine choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 

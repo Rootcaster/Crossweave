@@ -4,10 +4,12 @@
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
+[Website](https://rootcaster.github.io/Crossweave/) · [Download](https://github.com/Rootcaster/Crossweave/releases)
+
 Crossweave turns Final Fantasy XIV outfits **made for men (TBSE) into outfits for women**: Tre+, Bibo+, YAB+, Rue+ or LavaBod+. It reads a Penumbra pack (`.pmp`), fits the clothes to the body you choose, and creates a new pack. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
-> **This is an alpha, with many bugs.** Look at the result in motion before using it.
+> **Still in development, with many bugs.** Look at the result in motion before using it.
 >
 > If an outfit does not convert, or converts badly, [send me the link to the mod](https://github.com/Rootcaster/Crossweave/issues/new?template=mod.yml). Please send the link to the mod page, not the mod file.
 
@@ -63,7 +65,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 **Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
 
-**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 27 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every size you chose, unless you tick “Only …” for the one you are looking at.
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 28 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every size you chose, unless you tick “Only …” for the one you are looking at.
 
 ## How it works
 
