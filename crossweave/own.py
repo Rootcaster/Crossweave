@@ -12,6 +12,7 @@ VIEW = .80, 1.85, 1.       # 3D views: height of the centre, height of the pictu
 BRUSH = 3.       # Smooth Brush, first size in cm
 TIME = 10, 12       # seconds of a conversion, before any is known: always, and per size
 PALETTE = ('#0b191e', '#19282d', '#2f7480', '#7fb3c2')       # window, fields, selection, outline of the boxes
+BONES = 'c0101', 'c0201'       # races whose skeletons carry the original and the new outfit, in the animations
 SAY = dict(       # sentences of the window that are not the same in every program
     setup='This program turns outfits made for men (TBSE) into outfits for women. Before you start, it has to read the bodies installed on your computer. None of your files leave your computer.',
     mods_folder='<b>Your Penumbra mod folder</b> (it must contain TBSE and at least one female body)',

@@ -2,9 +2,10 @@
 from .window import *
 from .from_mod import *
 from .to_bodies import *
+from .by_size import *
 
 
-class MainWindow(ToBodies, FromMod, Window):
+class MainWindow(BySize, ToBodies, FromMod, Window):
     def fill_goal(self): families = bodies.Catalogue().families(); self.c_family.clear(); [self.c_family.addItem(f, f) for f in families]; k = config.read_data().get('target_family'); self.show_target(k if k in families else families[0])
     def show_bases(self): self.l_base = label('', 'ok'); self.g_choices.addWidget(self.l_base); [c.currentIndexChanged.connect(lambda _: self.show_base()) for c in self.combos.values()]; self.show_base()
     def show_base(self):

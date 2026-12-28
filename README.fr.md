@@ -63,7 +63,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les tailles de poitrine choisies.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les tailles de poitrine choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 
@@ -81,7 +81,7 @@ Le mod d’origine n’est jamais modifié et un pack existant n’est jamais re
 - Les chapeaux et les boucles d’oreilles ne sont pas convertis.
 - Les tenues à plusieurs couches peuvent demander des corrections, surtout sur une forte poitrine.
 - Les mains converties vers Tre+ ont toujours les ongles courts.
-- L’aperçu montre une pose au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
+- L’aperçu peut jouer des animations du jeu, mais les tissus longs n’y balancent pas. Vérifie aussi le résultat en jeu.
 
 ## Respecte les auteurs
 
