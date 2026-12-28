@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - “Duplicate” next to each project: a second project with the same corrections, to try others without changing the first one.
@@ -15,7 +17,6 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - The 3D view can zoom closer and farther out.
 - Lift the front of a garment where the chest would otherwise show through a wide panel.
-
 - Shorter version numbers: 0.2.0 follows 0.1.0-alpha.13.
 
 ### Fixed
@@ -150,7 +151,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Several chest sizes in the same pack.
 - Preview next to the original, and fifteen tools.
 
-[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.1.0-alpha.13...HEAD
+[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.2.0
 [0.1.0-alpha.13]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.12
 [0.1.0-alpha.11]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.11
