@@ -205,14 +205,14 @@ class Pack:
                     if any(o is x['option'] for x in grabbed): merge_into(base, clean(o))
                 on = int(g.get('DefaultSettings') or 0); g['DefaultSettings'] = sum((on >> i & 1) << n for n, i in enumerate(kept)); port = [port[i] for i in kept]; g['Options'] = port
             if t == 'Imc': groups.append(g); continue
-            g['Containers' if port is g.get('Containers') else 'Options'] = [clean(o) for o in port]
-            if any(o['Files'] or o['FileSwaps'] or o['Manipulations'] for o in g['Containers' if port is g.get('Containers') else 'Options']): groups.append(g)       # choices that no longer do anything are dropped
+            cleaned = [clean(o) for o in port]; g['Containers' if port is g.get('Containers') else 'Options'] = cleaned
+            if any(o['Files'] or o['FileSwaps'] or o['Manipulations'] for o in cleaned): groups.append(g)       # choices that no longer do anything are dropped
         dest.parent.mkdir(parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix='.partial'); os.close(fd)
         try:
             with ZipFile(tmp, 'w', ZIP_DEFLATED, compresslevel=2) as z:
                 single = []; switched = []; chest_of, legs_of = (lambda f: getattr(f, 'chest', f)), (lambda f: getattr(f, 'legs', None))
                 for place, var in models.items():
-                    o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []; add = lambda t, fi: (t['Files'].update(fi), t['Manipulations'].extend(rules(place, o)))
+                    o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []; add = lambda t, fi, place=place, o=o: (t['Files'].update(fi), t['Manipulations'].extend(rules(place, o)))       # the menus call it once every piece has been read
                     names = {}; several = len(var) > 1
                     for shape_name in menu_order(var):
                         b = var[shape_name]; n = names.get(id(b))

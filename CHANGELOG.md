@@ -6,6 +6,11 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+### Fixed
+
+- A mod with a group of combined boxes (“Combining” in Penumbra) is exported again: the export stopped with an error. Its boxes and their files are kept.
+- With several sizes, each size carries the race rules of its own garment. A top in several sizes with a bottom in a single size carried the rules of the bottom.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

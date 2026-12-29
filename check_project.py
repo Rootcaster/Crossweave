@@ -264,6 +264,29 @@ class Checks(unittest.TestCase):
         self.assertEqual(got, {J('c0201'): b'new', 'chara/x.tex': b'x.tex'}); M = [m['Manipulation'] for o in every for m in o['Manipulations']]; body = {m['Race']: m['Entry'] for m in M if m['Slot'] == 'Body' and int(m['SetId']) == 553 and m['Entry'] != 12}
         self.assertEqual((len(body), body.pop('Midlander'), set(body.values())), (8, 8, {0})); self.assertTrue(all(m['Gender'] == 'Female' for m in M if m['Entry'] != 12)); self.assertEqual(sorted(m['Gender'] for m in M if m['Entry'] == 12), ['Female', 'Male']); self.assertEqual([(m['Slot'], int(m['SetId'])) for m in M if m['Race'] == 'Viera' and m['Entry'] == 8], [('Legs', 553), ('Body', 12)])
 
+    def test_combined_boxes_that_bring_nothing(self):
+        """Boxes that work together keep their files in containers: their names have none, and the pack is written all the same."""
+        f = write_pack(self.d / 'g.pmp', 'M')
+        with ZipFile(f) as z: meta = json.loads(z.read('meta.json'))
+        meta['Groups'] += [dict(Name='Boxes', Type='Combining', Options=[dict(Name='A')], Containers=[dict(Files={}), dict(Files={'chara/x.tex': 'x.tex'})]), dict(Name='Nothing', Type='Combining', Options=[dict(Name='B')], Containers=[dict(Files={}), dict(Files={})])]
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(meta)); z.writestr('small.mdl', b'small'); z.writestr('medium.mdl', b'medium'); z.writestr('x.tex', b't')
+        out = self.d / 'go.pmp'; Pack(f).write_data(out, dict(top=0), dict(top=dict(Medium=b'new')), '1')
+        with ZipFile(out) as z: g = {k['Name']: k for k in (json.loads(z.read(n)) for n in z.namelist() if n.startswith('group_'))}; self.assertEqual(z.read('x.tex'), b't')
+        self.assertNotIn('Nothing', g); self.assertEqual([c['Files'] for c in g['Boxes']['Containers']], [{}, {'chara/x.tex': 'x.tex'}]); self.assertEqual(g['Boxes']['Options'], [dict(Name='A')])
+
+    def test_race_rules_of_each_piece(self):
+        """The sizes of a top carry the race rules of the top, whatever other piece is written before or after it."""
+        f = self.d / 'rules.pmp'; path = dict(top=MODEL.format('top'), dwn=MODEL.format('dwn').replace('0553', '0554'))
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(dict(Name='M', FileVersion=4, Groups=[dict(Name=p, Type='Single', Options=[dict(Name='A', Files={k: p + '.mdl'})]) for p, k in path.items()]))); [z.writestr(p + '.mdl', p) for p in path]
+        sizes = dict(top={Shape('S'): b's', Shape('L'): b'l'}, dwn={Shape(None, 'x'): b'x', Shape(None, 'y'): b'y'}); alone = dict(top={Shape('S'): b't'}, dwn={Shape('S'): b'd'}); expected = dict(top=(553, 'Body', 8), dwn=(554, 'Legs', 128))
+        for i, (several, order) in enumerate((s, o) for s in (('top',), ('dwn',), ('top', 'dwn')) for o in (('top', 'dwn'), ('dwn', 'top'))):
+            out = self.d / f'rules{i}.pmp'; Pack(f).write_data(out, dict.fromkeys(order, 0), {p: (sizes if p in several else alone)[p] for p in order}, '1'); seen = set()
+            with ZipFile(out) as z: l = [json.loads(z.read(n)) for n in z.namelist() if n.endswith('.json') and n != 'meta.json']
+            for o in (o for d in l for o in d.get('Options') or [d]):
+                pieces = [p for p, k in path.items() if k.replace('c0101', 'c0201') in o['Files']]; seen.update(pieces); rules = [m['Manipulation'] for m in o['Manipulations']]; self.assertEqual(len(rules), 8 * len(pieces), (several, order))
+                for p in pieces: n, slot, bit = expected[p]; mine = {m['Race']: m['Entry'] for m in rules if (m['SetId'], m['Slot'], m['Gender']) == (n, slot, 'Female')}; self.assertEqual((len(mine), mine.pop('Midlander', None), set(mine.values())), (8, bit, {0}), (several, order, p))
+            self.assertEqual(seen, set(path))
+
     def test_ticked_box_that_brings_a_garment(self):
         """Its textures come with the garment, and the other boxes keep their state."""
         f = self.d / 'm.pmp'; o = [dict(Name='Hat', Files={'chara/hat.tex': 'hat.tex'}), dict(Name='Gloves', Files={MODEL.format('glv'): 'g.mdl', 'chara/g.tex': 'g.tex'}), dict(Name='Glow', Files={'chara/glow.tex': 'glow.tex'})]
