@@ -12,6 +12,7 @@
 - **Shorter version numbers**: 0.2.0 comes after 0.1.0-alpha.13.
 - **History**: on the left, click a step to go back to it, or to restore it.
 - **Reuse values**: a tool can start from the values of its last correction on the same part.
+- **Brush pointer**: the mouse pointer becomes a brush while you use a brush; its tip is the spot you touch.
 - **Animations while you work**: they are prepared in the background and go on while you correct. While “Preparing the animation…” is shown, the picture is not yet the exact one of the pack.
 - **Good to know**: an older version refuses to open an outfit corrected with the Restore Brush. A copy of the former file is kept in the `projects/before` folder of the program’s data. An outfit you already converted may be computed again once when you open it; your corrections stay.
 
@@ -27,6 +28,7 @@
 - **Numéros de version plus courts** : 0.2.0 vient après 0.1.0-alpha.13.
 - **Historique** : à gauche, clique sur une étape pour y revenir ou la rétablir.
 - **Reprendre les valeurs** : un outil peut repartir des valeurs de sa dernière retouche sur la même partie.
+- **Pointeur en forme de pinceau** : la souris devient un pinceau quand tu utilises un outil pinceau ; sa pointe montre l’endroit touché.
 - **Animations pendant la retouche** : elles se préparent en arrière-plan et continuent quand tu corriges. Tant que « Préparation de l’animation… » est affiché, l’aperçu n’est pas encore celui du pack.
 - **À savoir** : une version plus ancienne refuse d’ouvrir une tenue corrigée avec le pinceau de retour. Une copie de l’ancien fichier reste dans le dossier `projects/before` des données du programme. Une tenue déjà convertie peut être recalculée une fois à l’ouverture ; tes corrections restent.
 
@@ -42,6 +44,7 @@
 - **Kürzere Versionsnummern**: 0.2.0 folgt auf 0.1.0-alpha.13.
 - **Verlauf**: Klicke links auf einen Schritt, um dorthin zurückzukehren oder ihn wiederherzustellen.
 - **Werte übernehmen**: Ein Werkzeug kann mit den Werten seiner letzten Korrektur am selben Teil beginnen.
+- **Pinsel als Mauszeiger**: Mit einem Pinselwerkzeug wird der Mauszeiger zum Pinsel; seine Spitze zeigt die berührte Stelle.
 - **Animationen beim Bearbeiten**: Sie werden im Hintergrund vorbereitet und laufen weiter, während du korrigierst. Solange „Die Animation wird vorbereitet…“ angezeigt wird, entspricht die Vorschau noch nicht genau dem Pack.
 - **Gut zu wissen**: Eine ältere Version öffnet kein Outfit, das mit dem Rückkehrpinsel korrigiert wurde. Eine Kopie der früheren Datei bleibt im Ordner `projects/before` in den Daten des Programms. Ein bereits umgewandeltes Outfit wird beim Öffnen eventuell einmal neu berechnet; deine Korrekturen bleiben erhalten.
 
