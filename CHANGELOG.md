@@ -12,12 +12,15 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - “Duplicate” next to each project: a second project with the same corrections, to try others without changing the first one.
 - Restore Brush, in the workshop: rub a spot to bring it back to the converted shape, without undoing the other corrections. Older versions refuse to open an outfit that uses it; a copy of the former file is kept in `projects/before`.
+- History, on the left of the workshop: click a step to go back to it, or to restore it.
+- “Reuse values”: a tool can start from the values of its last correction on the same part.
 
 ### Changed
 
 - The 3D view can zoom closer and farther out.
 - Lift the front of a garment where the chest would otherwise show through a wide panel.
 - Shorter version numbers: 0.2.0 follows 0.1.0-alpha.13.
+- Animations are prepared behind the window as soon as the outfit is open: they start at once, and go on while you correct. After a correction, the picture is brought to the exact shape of the pack within seconds.
 
 ### Fixed
 
