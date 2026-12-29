@@ -56,7 +56,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 ## Convertir une tenue
 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Crossweave (les mods de Penumbra et le jeu), puis clique sur **Lire les corps**.
-2. **Ouvre un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod**, ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**. Les choix conseillés sont déjà faits.
+2. **Ouvre un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod**, ou dépose un fichier `.pmp`, `.ttmp2` ou `.zip` dans la fenêtre. Un mod installé dans Penumbra convient aussi : clique sur **Mods installés dans Penumbra** ou dépose son dossier. Il est seulement lu. Clique ensuite sur **Préparer la conversion**. Les choix conseillés sont déjà faits.
 3. **Choisis le nouveau corps** et coche une ou plusieurs tailles de poitrine et de jambes. Une robe ou un long manteau dépend des deux : Penumbra affiche alors un seul menu avec les combinaisons, et la conversion prend plus de temps.
 4. **Convertis.** L’original est à gauche, le résultat à droite.
 5. **Exporte le pack** et importe-le dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même poitrine et les mêmes jambes que la tenue.

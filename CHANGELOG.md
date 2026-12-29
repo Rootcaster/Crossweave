@@ -6,6 +6,18 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Open TexTools packs (`.ttmp2` and `.ttmp`), alone or in a `.zip`.
+- Open a mod installed in Penumbra: “Mods installed in Penumbra”, “Open a mod folder…”, or drop its folder into the window. The mod is only read.
+
+### Fixed
+
+- Garments of the game whose path shares its index entry with another one (“type 27491”) are read correctly, without the peak of memory.
+- Changing the language saves the open project first, then opens it again.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -155,7 +167,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Several chest sizes in the same pack.
 - Preview next to the original, and fifteen tools.
 
-[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.2.0
 [0.1.0-alpha.13]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.12

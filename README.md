@@ -56,7 +56,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 ## Convert an outfit
 
 1. **First start.** Check the two folders Crossweave found (Penumbra mods and the game), then click **Read the bodies**.
-2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**. The recommended choices are already made.
+2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp`, `.ttmp2` or `.zip` file into the window. A mod installed in Penumbra works too: click **Mods installed in Penumbra**, or drop its folder. It is only read. Then click **Set up conversion**. The recommended choices are already made.
 3. **Choose the new body** and tick one or more sizes for the chest and for the legs. A dress or a long coat depends on both: Penumbra then shows a single menu with the pairs, and the conversion takes longer.
 4. **Convert.** The original is on the left, the result on the right.
 5. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest and legs must match those of the outfit.

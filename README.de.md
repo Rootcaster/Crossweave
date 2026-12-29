@@ -56,7 +56,7 @@ python -m crossweave --convert outfit.pmp --body "Rue+" --chest "Small,Medium,La
 ## Ein Outfit umwandeln
 
 1. **Erster Start.** Prüfe die beiden gefundenen Ordner (Penumbra-Mods und das Spiel) und lass dann die Körper einlesen.
-2. **Öffne einen Mod.** Wähle ihn in der Bibliothek oder ziehe eine `.pmp`- oder `.zip`-Datei ins Fenster. Die empfohlene Auswahl ist schon getroffen.
+2. **Öffne einen Mod.** Wähle ihn in der Bibliothek oder ziehe eine `.pmp`-, `.ttmp2`- oder `.zip`-Datei ins Fenster. Ein in Penumbra installierter Mod geht auch: Klicke auf **In Penumbra installierte Mods** oder zieh seinen Ordner hinein. Er wird nur gelesen. Die empfohlene Auswahl ist schon getroffen.
 3. **Wähle den neuen Körper** und eine oder mehrere Größen für Brust und Beine. Ein Kleid oder ein langer Mantel hängt von beidem ab: Penumbra zeigt dann ein einziges Menü mit den Kombinationen, und die Umwandlung dauert länger.
 4. **Umwandeln.** Links ist das Original, rechts das Ergebnis.
 5. **Exportiere das Paket** und importiere es in Penumbra. Der neue Körper muss dort ebenfalls aktiv sein, mit derselben Brust und denselben Beinen wie das Outfit.

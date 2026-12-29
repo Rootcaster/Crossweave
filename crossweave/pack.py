@@ -3,9 +3,10 @@ import copy, hashlib, io, json, os, re, shutil, tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import bodies, mdl
+from . import bodies, mdl, ttmp
 from .bodies import JEWELS, PLACES, menu_order
 from .language import txt
+from .ttmp import packs_inside
 NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger')
 SIZES = {(True, False): ('Chest size', 'Choose the same chest as your body.'), (False, True): ('Legs size', 'Choose the same legs as your body.'), (True, True): ('Chest and legs size', 'Choose the same chest and legs as your body.')}
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0101\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); OTHER_WOMEN = ('Highlander', 'Elezen', 'Miqote', 'Roegadyn', 'AuRa', 'Viera', 'Hrothgar')
@@ -44,24 +45,17 @@ def _extra(a, b):
     return lost / max(sum(g.sum() for g in a.values()), 1)
 
 
-def _packs(z): return [n for n in z.namelist() if norm(n).endswith('.pmp') and not norm(n).split('/')[-1].startswith('._')]       # macOS adds “._” files that are not packs
-def packs_inside(f):
-    """Packs in a .zip, without unpacking anything. [None]: the .zip is itself a pack."""
-    with ZipFile(f) as z: return [None] if 'meta.json' in {norm(n) for n in z.namelist()} else _packs(z)
-
-
 class Pack:
     def __init__(self, pack_path, member=None, title=None):
         """member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
-        z = ZipFile(f)
+        z = ttmp.open_archive(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
-            pm = _packs(z)
-            if not pm and any(n.lower().endswith(('.ttmp2', '.ttmp', '.mpl')) for n in z.namelist()): raise ValueError(txt('This mod is in the old TexTools format (.ttmp2). Import it into Penumbra, export it from there as a .pmp, then open that file.'))
+            pm = ttmp.pack_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))
             self.inside = pm; n = min(pm, key=lambda n: top_rank(dict(group={}, title=Path(n).stem))) if member is None else member; self.internal = n
-            with z: z = ZipFile(io.BytesIO(z.read(n)))
+            with z: z = ttmp.open_member(z, n)
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json')
         if self.meta.get('FileVersion') == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
         else: self.problem = js('default_mod.json') if 'default_mod.json' in self.part_names else {}; self.groups = [js(n) for n in sorted(self.part_names) if re.fullmatch(r'group_[^/]+\.json', n)]

@@ -1,7 +1,6 @@
 """Optional pieces that the mod can switch on and off (chest panel, collar, cape…), for the preview. The created pack keeps them all: the player chooses in Penumbra."""
 import re
 import numpy as np
-from .checks import Shown
 from .pack import SLOTS, carriers
 
 PREFIX = dict(top='tv', dwn='dv', glv='gv', sho='sv', ear='ev', nek='nv', wrs='wv', ril='rv', rir='rv')
@@ -69,8 +68,3 @@ def visible(part, switches, start):
                 if not on: r[i + a:i + a + c] = False
         i += len(m.tris)
     return r
-
-
-def shown(part_list, switches, start):
-    """What these switches show, for the check of the outfit. None: everything."""
-    faces = {p.id: visible(p, switches, start) for p in part_list} if switches or start.get('attributes') else {}; return None if all(f.all() for f in faces.values()) else Shown(faces)
