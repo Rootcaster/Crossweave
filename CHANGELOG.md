@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
 ### Fixed
 
 - A mod with a group of combined boxes (“Combining” in Penumbra) is exported again: the export stopped with an error. Its boxes and their files are kept.
@@ -178,7 +180,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Several chest sizes in the same pack.
 - Preview next to the original, and fifteen tools.
 
-[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.2.0
 [0.1.0-alpha.13]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.1.0-alpha.13
