@@ -6,6 +6,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-30
+
+### Fixed
+
+- On Linux, the window stayed black under Wayland with an NVIDIA graphics card: the program now asks for desktop OpenGL, not OpenGL ES.
+- On Linux, when the graphics driver refuses OpenGL 3.3, the program tries OpenGL 3.0, X11, then software drawing. If nothing works, a message says so.
+
 ## [0.3.1] - 2026-12-30
 
 ### Fixed
@@ -180,7 +187,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Several chest sizes in the same pack.
 - Preview next to the original, and fifteen tools.
 
-[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.2.0
