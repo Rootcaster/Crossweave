@@ -1,5 +1,5 @@
 """Read a Penumbra pack (.pmp v3 or v4, or a .zip containing one) and write the converted pack."""
-import copy, hashlib, io, json, os, re, shutil, tempfile
+import copy, hashlib, io, json, os, re, shutil, tempfile, uuid
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
@@ -12,6 +12,12 @@ SIZES = {(True, False): ('Chest size', 'Choose the same chest as your body.'), (
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0101\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); OTHER_WOMEN = ('Highlander', 'Elezen', 'Miqote', 'Roegadyn', 'AuRa', 'Viera', 'Hrothgar')
 MODEL_BIT = dict(top=8, glv=32, dwn=128, sho=512, ear=2, nek=8, wrs=32, rir=128, ril=512)       # “this race has a model of its own”, in the race table of the game
 MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
+
+
+def own_id(option, name):
+    """An option copied once per size: each copy needs its own identifier, or Penumbra refuses the whole mod. Always the same one for the same size, so that a new export keeps the choices made in Penumbra."""
+    if option.get('Id'): option['Id'] = str(uuid.uuid5(uuid.NAMESPACE_OID, f"{option['Id']}/{name}"))
+    return option
 
 
 def carriers(g):
@@ -218,7 +224,7 @@ class Pack:
                         b = var[shape_name]; n = names.get(id(b))
                         if n is None: n = names[id(b)] = f'crossweave/{place}_{re.sub(r"""[\\/:*?"<>|]+""", "_", shape_name)}.mdl'; z.writestr(n, b)       # sizes that share a model share the file
                         fi = {q: n.replace('/', '\\') for q in (female(o),)}
-                        if group is not None: v = copy.deepcopy(on); v['Name'] = str(shape_name) if several else o['title']; add(v, fi); variants.append(v)
+                        if group is not None: v = own_id(copy.deepcopy(on), shape_name); v['Name'] = str(shape_name) if several else o['title']; add(v, fi); variants.append(v)
                         elif not several: add(base, fi)
                         else: single.append((chest_of(shape_name), legs_of(shape_name), fi, add))
                     if variants: switched.append(dict(group, Name=group.get('Name') or txt(NAMES[place]), Description=txt(SIZES[any(map(chest_of, var)), any(map(legs_of, var))][1]) if several else '', Options=[off] + variants, DefaultSettings=1))

@@ -6,6 +6,12 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-31
+
+### Fixed
+
+- Penumbra refused some exported mods ("Multiple groups or options with the GUID … exist inside this mod") when a garment that can be switched off was exported in several sizes: each size now has its own identifier. Mods already exported this way have to be exported again.
+
 ## [0.3.2] - 2026-12-30
 
 ### Fixed
@@ -187,7 +193,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Several chest sizes in the same pack.
 - Preview next to the original, and fifteen tools.
 
-[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/Rootcaster/Crossweave/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Crossweave/releases/tag/v0.3.0
